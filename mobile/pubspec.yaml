@@ -38,7 +38,10 @@ dependencies:
   dio: ^5.11.1
   go_router: ^17.5.0
   flutter_secure_storage: ^11.2.0
-  intl: 0.20.3
+  # Pinned to an exact version for a long time because flutter_localizations pinned it too;
+  # from Flutter 3.44 that package asks for ^0.20.3, and an exact 0.20.2 here made the two
+  # unresolvable - `pub get` failed before anything could build.
+  intl: ^0.20.3
   json_annotation: ^4.12.0
   flutter_localizations:
     sdk: flutter
@@ -77,6 +80,11 @@ flutter:
 
   assets:
     - assets/icon/app_icon.png
+    # The icon split into the two parts the launch animation moves independently - the white
+    # basket and the gold mark. Generated from app_icon.png, not drawn again, so a new icon
+    # means regenerating these rather than hand-matching them.
+    - assets/icon/logo_outline.png
+    - assets/icon/logo_mark.png
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in

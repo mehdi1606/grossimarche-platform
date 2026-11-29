@@ -33,10 +33,23 @@ class Env {
   /// emulator itself, so every photo failed to load. A local build rewrites such links to the
   /// address it actually talks to; a production build is left untouched.
   static String media(String url) {
-    if (!isLocal) return url;
-    final uri = Uri.tryParse(url);
+    final link = url.trim();
+    if (link.isEmpty) return link;
+
+    // The commonest shape, and the one that used to break every photo in the app: the API
+    // returns a root-relative path, `/files/abc.jpeg`. The website never notices - it is served
+    // from the same origin, so the browser resolves it against the page it is already on. A
+    // phone is on no page: handed to Image.network, that string is not an address, the request
+    // fails, and the product falls back to its lettered tile. Hang it off this build's server.
+    // (`//host/path` is a protocol-relative URL, not a path - it is left to the parser below.)
+    if (link.startsWith('/') && !link.startsWith('//')) {
+      return '$apiBaseUrl$link';
+    }
+
+    if (!isLocal) return link;
+    final uri = Uri.tryParse(link);
     if (uri == null || (uri.host != 'localhost' && uri.host != '127.0.0.1')) {
-      return url;
+      return link;
     }
     final base = Uri.parse(apiBaseUrl);
     return uri

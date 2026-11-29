@@ -1181,4 +1181,56 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get aboutContactText =>
       'Appelez-nous, écrivez-nous sur WhatsApp ou par e-mail.';
+
+  @override
+  String get tabHome => 'Accueil';
+
+  @override
+  String get categoriesSubtitle => 'Parcourez le catalogue rayon par rayon.';
+
+  @override
+  String get noCategories => 'Aucun rayon';
+
+  @override
+  String get categoryEmpty =>
+      'Ce rayon ne contient aucun produit pour le moment.';
+
+  @override
+  String get invoiceTitle => 'Facture';
+
+  @override
+  String get invoiceView => 'Voir la facture';
+
+  @override
+  String get invoiceStatusLabel => 'Statut';
+
+  @override
+  String get invoiceDate => 'Date';
+
+  @override
+  String get invoiceNumber => 'N° de commande';
+
+  @override
+  String get invoiceBillTo => 'Facturé à';
+
+  @override
+  String get invoiceColNum => 'N°';
+
+  @override
+  String get invoiceColProduct => 'Produit';
+
+  @override
+  String get invoiceColQty => 'Qté';
+
+  @override
+  String get invoiceColPrice => 'Prix';
+
+  @override
+  String get invoiceColAmount => 'Montant';
+
+  @override
+  String get invoicePaymentMethod => 'Paiement';
+
+  @override
+  String get invoiceDiscount => 'Remise';
 }

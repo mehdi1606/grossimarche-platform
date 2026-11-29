@@ -339,5 +339,22 @@
   "aboutTeamTitle": "فريق في متناولك",
   "aboutTeamText": "هل لديك سؤال عن طلب أو منتج أو شراكة؟ يجيبك فريقنا عبر الهاتف أو واتساب أو البريد الإلكتروني.",
   "aboutContactTitle": "تحتاج مساعدة؟",
-  "aboutContactText": "اتصل بنا، أو راسلنا على واتساب أو بالبريد الإلكتروني."
+  "aboutContactText": "اتصل بنا، أو راسلنا على واتساب أو بالبريد الإلكتروني.",
+  "tabHome": "الرئيسية",
+  "categoriesSubtitle": "تصفّح الكتالوج قسماً بقسم.",
+  "noCategories": "لا توجد أقسام",
+  "categoryEmpty": "لا يحتوي هذا القسم على أي منتج حالياً.",
+  "invoiceTitle": "فاتورة",
+  "invoiceView": "عرض الفاتورة",
+  "invoiceStatusLabel": "الحالة",
+  "invoiceDate": "التاريخ",
+  "invoiceNumber": "رقم الطلب",
+  "invoiceBillTo": "فاتورة إلى",
+  "invoiceColNum": "رقم",
+  "invoiceColProduct": "المنتج",
+  "invoiceColQty": "الكمية",
+  "invoiceColPrice": "السعر",
+  "invoiceColAmount": "المبلغ",
+  "invoicePaymentMethod": "الدفع",
+  "invoiceDiscount": "الخصم"
 }

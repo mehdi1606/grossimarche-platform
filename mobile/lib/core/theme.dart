@@ -25,6 +25,13 @@ class AppTheme {
   static const Color forest700 = Color(0xFF264936);
   static const Color forest900 = Color(0xFF172C21);
 
+  /// The green inside the app icon itself - brighter than the interface greens above, because
+  /// an icon has to hold up at 48 px on a cluttered home screen. Used only where the icon's own
+  /// world is on screen: the launch animation, and the Android window behind it. Keeping it
+  /// here rather than inline is what guarantees those two match, and a seamless hand-over from
+  /// the system's splash to the app's is the whole point of them matching.
+  static const Color logoGreen = Color(0xFF1A6A45);
+
   // ---- Brass: used sparingly - discounts, price tiers, "premium" markers --------------
   static const Color brass = Color(0xFFAC853B);
   static const Color brassLight = Color(0xFFD9B876);

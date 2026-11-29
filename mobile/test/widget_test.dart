@@ -26,7 +26,10 @@ void main() {
         child: const MarketFoodApp(),
       ),
     );
-    await tester.pump();
+    // The launch animation holds the screen for its own length before anything else is shown,
+    // so a single pump lands in the middle of it. Settle past it and assert on where the app
+    // actually sends somebody with no stored session.
+    await tester.pumpAndSettle();
 
     expect(find.byType(LoginScreen), findsOneWidget);
     expect(find.text('Se connecter'), findsOneWidget);

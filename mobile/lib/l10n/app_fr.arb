@@ -395,5 +395,22 @@
   "aboutTeamTitle": "Une équipe joignable",
   "aboutTeamText": "Une question sur une commande, un produit ou un partenariat ? Notre équipe répond par téléphone, WhatsApp ou e-mail.",
   "aboutContactTitle": "Besoin d'aide ?",
-  "aboutContactText": "Appelez-nous, écrivez-nous sur WhatsApp ou par e-mail."
+  "aboutContactText": "Appelez-nous, écrivez-nous sur WhatsApp ou par e-mail.",
+  "tabHome": "Accueil",
+  "categoriesSubtitle": "Parcourez le catalogue rayon par rayon.",
+  "noCategories": "Aucun rayon",
+  "categoryEmpty": "Ce rayon ne contient aucun produit pour le moment.",
+  "invoiceTitle": "Facture",
+  "invoiceView": "Voir la facture",
+  "invoiceStatusLabel": "Statut",
+  "invoiceDate": "Date",
+  "invoiceNumber": "N° de commande",
+  "invoiceBillTo": "Facturé à",
+  "invoiceColNum": "N°",
+  "invoiceColProduct": "Produit",
+  "invoiceColQty": "Qté",
+  "invoiceColPrice": "Prix",
+  "invoiceColAmount": "Montant",
+  "invoicePaymentMethod": "Paiement",
+  "invoiceDiscount": "Remise"
 }

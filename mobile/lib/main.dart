@@ -12,6 +12,7 @@ import 'core/theme.dart';
 import 'features/auth/data/auth_repository.dart';
 import 'features/auth/ui/login_screen.dart';
 import 'features/home/home_shell.dart';
+import 'features/splash/ui/splash_screen.dart';
 import 'shared/money.dart';
 
 Future<void> main() async {
@@ -46,6 +47,10 @@ class MarketFoodApp extends ConsumerStatefulWidget {
 }
 
 class _MarketFoodAppState extends ConsumerState<MarketFoodApp> {
+  /// Whether the launch animation has played out. It runs once per process, not per sign-in:
+  /// somebody who signs out and back in has already watched it.
+  bool _introDone = false;
+
   @override
   void initState() {
     super.initState();
@@ -146,22 +151,26 @@ class _MarketFoodAppState extends ConsumerState<MarketFoodApp> {
         GlobalCupertinoLocalizations.delegate,
       ],
 
-      home: switch (session.status) {
-        SessionStatus.unknown => const _Splash(),
-        SessionStatus.signedOut => const LoginScreen(),
-        SessionStatus.signedIn => const HomeShell(),
-      },
+      // The launch animation holds the screen until it has finished AND the stored session has
+      // been settled - whichever takes longer. Two reasons in one: a customer never sees the
+      // sign-in screen flash past before the app realises they are already signed in, and the
+      // animation is never cut off mid-stroke on a fast phone.
+      home: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 420),
+        child: (!_introDone || session.status == SessionStatus.unknown)
+            ? SplashScreen(
+                key: const ValueKey('splash'),
+                onFinished: () {
+                  if (mounted) setState(() => _introDone = true);
+                },
+              )
+            : switch (session.status) {
+                SessionStatus.signedIn => const HomeShell(
+                  key: ValueKey('home'),
+                ),
+                _ => const LoginScreen(key: ValueKey('login')),
+              },
+      ),
     );
   }
-}
-
-/// Shown only while the secure store is being read - a fraction of a second, but without it
-/// the sign-in screen flashes at every launch for someone who is already signed in.
-class _Splash extends StatelessWidget {
-  const _Splash();
-
-  @override
-  Widget build(BuildContext context) => const Scaffold(
-    body: Center(child: CircularProgressIndicator(color: AppTheme.emeraldDark)),
-  );
 }

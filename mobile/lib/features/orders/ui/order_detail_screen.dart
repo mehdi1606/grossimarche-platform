@@ -10,6 +10,7 @@ import '../data/order_models.dart';
 import '../data/order_repository.dart';
 import '../../cart/ui/cart_screen.dart';
 import 'invoice_actions.dart';
+import 'invoice_screen.dart';
 import 'order_providers.dart';
 import 'order_status_chip.dart';
 import 'reorder.dart';
@@ -319,6 +320,20 @@ class _BodyState extends ConsumerState<_Body> {
           ],
         ),
         const SizedBox(height: 16),
+        // The invoice on screen comes before the two buttons that fetch the PDF: most of the
+        // time a shopkeeper wants to check an amount, not to file a document, and opening a
+        // PDF reader to read four lines is the long way round.
+        OutlinedButton.icon(
+          onPressed: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (_) => InvoiceScreen(order: o))),
+          icon: const Icon(Icons.description_outlined),
+          label: Text(l10n.invoiceView),
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(46),
+          ),
+        ),
+        const SizedBox(height: 10),
         InvoiceActions(order: o),
         const SizedBox(height: 10),
         FilledButton.icon(

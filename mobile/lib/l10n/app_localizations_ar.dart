@@ -1177,4 +1177,55 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get aboutContactText =>
       'اتصل بنا، أو راسلنا على واتساب أو بالبريد الإلكتروني.';
+
+  @override
+  String get tabHome => 'الرئيسية';
+
+  @override
+  String get categoriesSubtitle => 'تصفّح الكتالوج قسماً بقسم.';
+
+  @override
+  String get noCategories => 'لا توجد أقسام';
+
+  @override
+  String get categoryEmpty => 'لا يحتوي هذا القسم على أي منتج حالياً.';
+
+  @override
+  String get invoiceTitle => 'فاتورة';
+
+  @override
+  String get invoiceView => 'عرض الفاتورة';
+
+  @override
+  String get invoiceStatusLabel => 'الحالة';
+
+  @override
+  String get invoiceDate => 'التاريخ';
+
+  @override
+  String get invoiceNumber => 'رقم الطلب';
+
+  @override
+  String get invoiceBillTo => 'فاتورة إلى';
+
+  @override
+  String get invoiceColNum => 'رقم';
+
+  @override
+  String get invoiceColProduct => 'المنتج';
+
+  @override
+  String get invoiceColQty => 'الكمية';
+
+  @override
+  String get invoiceColPrice => 'السعر';
+
+  @override
+  String get invoiceColAmount => 'المبلغ';
+
+  @override
+  String get invoicePaymentMethod => 'الدفع';
+
+  @override
+  String get invoiceDiscount => 'الخصم';
 }

@@ -7,11 +7,11 @@ import '../../../core/i18n/language.dart';
 import '../../../core/i18n/tr_text.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme.dart';
+import '../../../shared/cart_button.dart';
 import '../../../shared/load_more_footer.dart';
 import '../../../shared/money.dart';
 import '../../../shared/product_image.dart';
-import '../../cart/ui/cart_providers.dart';
-import '../../cart/ui/cart_screen.dart';
+import '../../../shared/status_message.dart';
 import '../../home/home_shell.dart';
 import '../../offers/data/offer_models.dart';
 import '../../offers/ui/offer_providers.dart';
@@ -153,7 +153,7 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
                 ),
                 error: (e, _) => SliverFillRemaining(
                   hasScrollBody: false,
-                  child: _Message(
+                  child: StatusMessage(
                     icon: Icons.wifi_off,
                     title: l10n.catalogueUnavailable,
                     detail: '$e',
@@ -163,7 +163,7 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
                 data: (page) => page.items.isEmpty
                     ? SliverFillRemaining(
                         hasScrollBody: false,
-                        child: _Message(
+                        child: StatusMessage(
                           icon: Icons.search_off,
                           title: l10n.noProducts,
                           detail: browsing
@@ -265,65 +265,9 @@ class _Header extends StatelessWidget {
               ],
             ),
           ),
-          const _CartButton(),
+          const CartButton(),
         ],
       ),
-    );
-  }
-}
-
-/// The basket, with how much is in it.
-///
-/// The count comes from the shared cart, so it can never drift from what the cart screen
-/// shows - the two read the same value rather than each keeping their own.
-class _CartButton extends ConsumerWidget {
-  const _CartButton();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final count = ref.watch(cartCountProvider);
-
-    return Stack(
-      alignment: Alignment.center,
-      children: [
-        Container(
-          margin: const EdgeInsets.all(4),
-          decoration: AppTheme.card(radius: 14),
-          child: IconButton(
-            tooltip: context.l10n.cartTooltip,
-            icon: const Icon(
-              Icons.shopping_basket_outlined,
-              color: AppTheme.ink,
-            ),
-            onPressed: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute(builder: (_) => const CartScreen())),
-          ),
-        ),
-        if (count > 0)
-          PositionedDirectional(
-            top: 0,
-            end: 0,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              constraints: const BoxConstraints(minWidth: 20),
-              decoration: BoxDecoration(
-                color: AppTheme.brass,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppTheme.cream, width: 2),
-              ),
-              child: Text(
-                count > 99 ? '99+' : '$count',
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          ),
-      ],
     );
   }
 }
@@ -736,53 +680,3 @@ class _PendingApprovalBanner extends StatelessWidget {
   );
 }
 
-class _Message extends StatelessWidget {
-  const _Message({
-    required this.icon,
-    required this.title,
-    required this.detail,
-    this.onRetry,
-    this.retryLabel,
-  });
-
-  final IconData icon;
-  final String title;
-  final String detail;
-  final VoidCallback? onRetry;
-  final String? retryLabel;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(32),
-    child: Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Container(
-          width: 72,
-          height: 72,
-          decoration: const BoxDecoration(
-            color: AppTheme.sand,
-            shape: BoxShape.circle,
-          ),
-          child: Icon(icon, size: 32, color: AppTheme.muted),
-        ),
-        const SizedBox(height: 14),
-        Text(title, style: AppTheme.display(context, size: 19)),
-        const SizedBox(height: 6),
-        // Often the server's own sentence.
-        TrText(
-          detail,
-          textAlign: TextAlign.center,
-          style: const TextStyle(color: AppTheme.muted),
-        ),
-        if (onRetry != null) ...[
-          const SizedBox(height: 18),
-          OutlinedButton(
-            onPressed: onRetry,
-            child: Text(retryLabel ?? context.l10n.retry),
-          ),
-        ],
-      ],
-    ),
-  );
-}

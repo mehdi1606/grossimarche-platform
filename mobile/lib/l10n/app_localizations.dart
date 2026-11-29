@@ -2137,6 +2137,108 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Appelez-nous, écrivez-nous sur WhatsApp ou par e-mail.'**
   String get aboutContactText;
+
+  /// No description provided for @tabHome.
+  ///
+  /// In fr, this message translates to:
+  /// **'Accueil'**
+  String get tabHome;
+
+  /// No description provided for @categoriesSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Parcourez le catalogue rayon par rayon.'**
+  String get categoriesSubtitle;
+
+  /// No description provided for @noCategories.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun rayon'**
+  String get noCategories;
+
+  /// No description provided for @categoryEmpty.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce rayon ne contient aucun produit pour le moment.'**
+  String get categoryEmpty;
+
+  /// No description provided for @invoiceTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Facture'**
+  String get invoiceTitle;
+
+  /// No description provided for @invoiceView.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir la facture'**
+  String get invoiceView;
+
+  /// No description provided for @invoiceStatusLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Statut'**
+  String get invoiceStatusLabel;
+
+  /// No description provided for @invoiceDate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Date'**
+  String get invoiceDate;
+
+  /// No description provided for @invoiceNumber.
+  ///
+  /// In fr, this message translates to:
+  /// **'N° de commande'**
+  String get invoiceNumber;
+
+  /// No description provided for @invoiceBillTo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Facturé à'**
+  String get invoiceBillTo;
+
+  /// No description provided for @invoiceColNum.
+  ///
+  /// In fr, this message translates to:
+  /// **'N°'**
+  String get invoiceColNum;
+
+  /// No description provided for @invoiceColProduct.
+  ///
+  /// In fr, this message translates to:
+  /// **'Produit'**
+  String get invoiceColProduct;
+
+  /// No description provided for @invoiceColQty.
+  ///
+  /// In fr, this message translates to:
+  /// **'Qté'**
+  String get invoiceColQty;
+
+  /// No description provided for @invoiceColPrice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prix'**
+  String get invoiceColPrice;
+
+  /// No description provided for @invoiceColAmount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Montant'**
+  String get invoiceColAmount;
+
+  /// No description provided for @invoicePaymentMethod.
+  ///
+  /// In fr, this message translates to:
+  /// **'Paiement'**
+  String get invoicePaymentMethod;
+
+  /// No description provided for @invoiceDiscount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Remise'**
+  String get invoiceDiscount;
 }
 
 class _AppLocalizationsDelegate
