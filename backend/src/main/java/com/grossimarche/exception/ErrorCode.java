@@ -25,6 +25,8 @@ public enum ErrorCode {
     COUPON_NOT_APPLICABLE(HttpStatus.UNPROCESSABLE_ENTITY, "Ce code promo ne s'applique pas à votre panier."),
     COUPON_USAGE_EXCEEDED(HttpStatus.CONFLICT, "Ce code promo a atteint sa limite d'utilisation."),
     VALIDATION_FAILED(HttpStatus.UNPROCESSABLE_ENTITY, "La requête contient des champs invalides."),
+    RESOURCE_IN_USE(HttpStatus.CONFLICT,
+            "Cet élément est utilisé ailleurs et ne peut pas être supprimé."),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Une erreur interne est survenue.");
 
     private final HttpStatus status;

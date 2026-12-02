@@ -8,6 +8,7 @@ class PagedList<T> {
     required this.items,
     required this.page,
     required this.last,
+    this.total,
     this.loadingMore = false,
     this.moreError,
   });
@@ -17,6 +18,12 @@ class PagedList<T> {
 
   /// No page after this one.
   final bool last;
+
+  /// How many there are in all, as the first page reported it - not how many are loaded.
+  /// Null when the endpoint does not say. A list that admits "23 articles" while showing 20
+  /// of them is the difference between a short aisle and a half-loaded one.
+  final int? total;
+
   final bool loadingMore;
 
   /// Why the last "load more" failed - shown at the foot of the list with a retry, without
@@ -29,12 +36,14 @@ class PagedList<T> {
     List<T>? items,
     int? page,
     bool? last,
+    int? total,
     bool? loadingMore,
     String? moreError,
   }) => PagedList(
     items: items ?? this.items,
     page: page ?? this.page,
     last: last ?? this.last,
+    total: total ?? this.total,
     loadingMore: loadingMore ?? this.loadingMore,
     moreError: moreError,
   );

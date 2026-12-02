@@ -32,6 +32,17 @@ class AppTheme {
   /// the system's splash to the app's is the whole point of them matching.
   static const Color logoGreen = Color(0xFF1A6A45);
 
+  /// The green the launch animation opens on, sampled from the top edge of its first frame
+  /// (assets/splash/intro.webp). The Android window is painted the same value
+  /// (res/values/colors.xml), so the hand-over from the system's window into Flutter's first
+  /// frame does not flash. Change the animation and this has to be resampled with it.
+  static const Color splashTop = Color(0xFF103626);
+
+  /// The lighter green at the middle of the launch screen, where the light gathers. Only the
+  /// splash uses it; the Android window takes [splashTop], which is the colour at the edges
+  /// and therefore what a launch opens on.
+  static const Color splashGlow = Color(0xFF235840);
+
   // ---- Brass: used sparingly - discounts, price tiers, "premium" markers --------------
   static const Color brass = Color(0xFFAC853B);
   static const Color brassLight = Color(0xFFD9B876);
@@ -192,6 +203,9 @@ class AppTheme {
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => body.labelMedium!.copyWith(
             fontSize: 11.5,
+            // Material's own 0.5 spends four of the precious points "Commandes" has to fit
+            // into on air between letters. At this size a tenth of that reads the same.
+            letterSpacing: 0.15,
             fontWeight: states.contains(WidgetState.selected)
                 ? FontWeight.w700
                 : FontWeight.w500,

@@ -8,6 +8,7 @@ import '../../../core/i18n/tr_text.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme.dart';
 import '../../../shared/money.dart';
+import '../../../shared/status_message.dart';
 import '../../address/data/address_models.dart';
 import '../../address/ui/address_form_sheet.dart';
 import '../../address/ui/address_providers.dart';
@@ -166,7 +167,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                 ),
               ),
               error: (e, _) =>
-                  TrText('$e', style: const TextStyle(color: AppTheme.danger)),
+                  InlineFailure(onRetry: () => ref.invalidate(addressesProvider)),
               data: (list) {
                 // Pre-select the default address, so the common case is one tap on "Confirmer".
                 if (_addressId == null && list.isNotEmpty) {

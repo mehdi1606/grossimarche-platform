@@ -5,6 +5,13 @@
          screen fails while every debug build works perfectly. -->
     <uses-permission android:name="android.permission.INTERNET"/>
 
+    <!-- Android 13 and later: the app may only write to the notification tray once the
+         customer has allowed it. The dialog is asked for once, at the first opening, and
+         what it is for is the background check in core/notifications/background_watch.dart.
+         The plugin declares this too; it is written here so a reader of this file knows the
+         app posts notifications. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+
     <!-- open_filex asks for these to open arbitrary files; the app only opens the invoices it
          saved in its own folder, which needs none of them. Left in, Google Play would ask why a
          grocery app reads the customer's photos and videos. -->
@@ -17,6 +24,21 @@
         android:label="Market Food"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+
+        <!-- When the app is closed, Android's own Firebase code draws the notification, not
+             ours - the Dart side is not even running. These three say what it should look
+             like, or it falls back to a grey square with no colour and its own channel. The
+             channel id is the one LocalNotifications creates, so everything the shop posts
+             sits under one switch in the phone's settings. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notification" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/notification_color" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="marketfood_shop" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

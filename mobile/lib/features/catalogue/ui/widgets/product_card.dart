@@ -1,68 +1,37 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/i18n/language.dart';
 import '../../../../core/i18n/tr_text.dart';
 import '../../../../core/theme.dart';
 import '../../../../shared/money.dart';
 import '../../../../shared/product_image.dart';
-import '../../../cart/ui/add_to_cart.dart';
-import '../../../cart/ui/cart_providers.dart';
+import '../../../cart/ui/cart_stepper.dart';
 import '../../data/catalogue_models.dart';
 import 'price_label.dart';
 
-/// One product in the grid: the picture in a sand well, the name, the price, and a "+" that
-/// adds it without leaving the catalogue - a buyer restocking twenty references should not
-/// open twenty pages.
-class ProductCard extends ConsumerStatefulWidget {
+/// One product in the grid: the picture in a sand well, the name, the price, and - over the
+/// corner of the picture - the control that puts it in the basket.
+///
+/// The control sits on the photo rather than beside the price for two reasons. It is where
+/// every market app has put it, so a thumb goes there without being told; and it leaves the
+/// whole width under the picture to the price and the quantity ladder, which is the part a
+/// wholesale buyer actually compares. Once the line exists it becomes a stepper, so twenty
+/// references can be adjusted without opening twenty pages.
+class ProductCard extends StatelessWidget {
   const ProductCard({super.key, required this.product, required this.onTap});
 
   final ProductSummary product;
   final VoidCallback onTap;
 
   @override
-  ConsumerState<ProductCard> createState() => _ProductCardState();
-}
-
-class _ProductCardState extends ConsumerState<ProductCard> {
-  bool _adding = false;
-
-  Future<void> _add() async {
-    setState(() => _adding = true);
-    try {
-      await addToCart(
-        context,
-        ref,
-        productId: widget.product.id,
-        name: widget.product.name,
-        arabicName: widget.product.nameAr,
-        minOrderQuantity: widget.product.minOrderQuantity,
-      );
-    } finally {
-      if (mounted) setState(() => _adding = false);
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final product = widget.product;
-    final inCart = ref.watch(
-      cartProvider.select(
-        (c) =>
-            c.value?.items
-                .where((i) => i.productId == product.id)
-                .firstOrNull
-                ?.quantity ??
-            0,
-      ),
-    );
-    final canAdd = product.price != null && product.inStock;
+    final canBuy = product.price != null && product.inStock;
     final bestTier = product.bestTier;
 
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: widget.onTap,
+        onTap: onTap,
         borderRadius: BorderRadius.circular(18),
         child: Ink(
           decoration: AppTheme.card(),
@@ -110,15 +79,16 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                             icon: Icons.trending_down,
                           ),
                         ),
-                      if (inCart > 0)
+                      if (canBuy)
                         PositionedDirectional(
-                          bottom: 8,
-                          start: 8,
-                          child: _Badge(
-                            label: '× $inCart',
-                            background: AppTheme.emeraldDark,
-                            foreground: Colors.white,
-                            icon: Icons.shopping_basket,
+                          bottom: 6,
+                          end: 6,
+                          child: CartStepper(
+                            productId: product.id,
+                            name: product.name,
+                            arabicName: product.nameAr,
+                            minOrderQuantity: product.minOrderQuantity,
+                            compact: true,
                           ),
                         ),
                     ],
@@ -126,7 +96,7 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(12, 2, 8, 10),
+                padding: const EdgeInsetsDirectional.fromSTEB(12, 2, 12, 10),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -143,45 +113,29 @@ class _ProductCardState extends ConsumerState<ProductCard> {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              PriceLabel(
-                                price: product.price,
-                                unit: product.unit,
-                              ),
-                              // One line under the price, never two: the ladder's best rung
-                              // when there is a ladder - the number the "Dégressif" badge
-                              // promises - and otherwise the minimum to order. A buyer
-                              // deciding between two cards is served better by the price
-                              // they can reach than by a minimum they will meet anyway.
-                              if (bestTier != null)
-                                _Footnote(
-                                  context.l10n.tierFromPrice(
-                                    bestTier.minQuantity,
-                                    product.unit,
-                                    Money.of(bestTier.unitPrice),
-                                  ),
-                                  colour: AppTheme.brass,
-                                  weight: FontWeight.w600,
-                                )
-                              else if (product.minOrderQuantity > 1)
-                                _Footnote(
-                                  context.l10n.fromQuantity(
-                                    product.minOrderQuantity,
-                                    product.unit,
-                                  ),
-                                ),
-                            ],
-                          ),
+                    PriceLabel(price: product.price, unit: product.unit),
+                    // One line under the price, never two: the ladder's best rung when there
+                    // is a ladder - the number the "Dégressif" badge promises - and otherwise
+                    // the minimum to order. A buyer deciding between two cards is served
+                    // better by the price they can reach than by a minimum they will meet
+                    // anyway.
+                    if (bestTier != null)
+                      _Footnote(
+                        context.l10n.tierFromPrice(
+                          bestTier.minQuantity,
+                          product.unit,
+                          Money.of(bestTier.unitPrice),
                         ),
-                        if (canAdd) _AddButton(busy: _adding, onPressed: _add),
-                      ],
-                    ),
+                        colour: AppTheme.brass,
+                        weight: FontWeight.w600,
+                      )
+                    else if (product.minOrderQuantity > 1)
+                      _Footnote(
+                        context.l10n.fromQuantity(
+                          product.minOrderQuantity,
+                          product.unit,
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -214,44 +168,6 @@ class _Footnote extends StatelessWidget {
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: TextStyle(fontSize: 11, color: colour, fontWeight: weight),
-    ),
-  );
-}
-
-class _AddButton extends StatelessWidget {
-  const _AddButton({required this.busy, required this.onPressed});
-
-  final bool busy;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 38,
-    height: 38,
-    child: Material(
-      color: AppTheme.emeraldDark,
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: busy ? null : onPressed,
-        child: Center(
-          child: busy
-              ? const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white,
-                  ),
-                )
-              : Icon(
-                  Icons.add,
-                  color: Colors.white,
-                  size: 22,
-                  semanticLabel: context.l10n.addToCart,
-                ),
-        ),
-      ),
     ),
   );
 }

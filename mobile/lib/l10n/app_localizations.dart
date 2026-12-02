@@ -2239,6 +2239,150 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Remise'**
   String get invoiceDiscount;
+
+  /// No description provided for @offlineBanner.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous êtes hors ligne'**
+  String get offlineBanner;
+
+  /// No description provided for @offlineTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de se connecter'**
+  String get offlineTitle;
+
+  /// No description provided for @offlineDetail.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérifiez votre connexion réseau ou wifi, puis réessayez.'**
+  String get offlineDetail;
+
+  /// No description provided for @refresh.
+  ///
+  /// In fr, this message translates to:
+  /// **'Actualiser'**
+  String get refresh;
+
+  /// No description provided for @unreachableBanner.
+  ///
+  /// In fr, this message translates to:
+  /// **'Market Food est injoignable'**
+  String get unreachableBanner;
+
+  /// The search field inside one aisle. Naming the aisle is what says where it looks.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chercher dans {category}'**
+  String aisleSearchHint(String category);
+
+  /// No description provided for @backToTop.
+  ///
+  /// In fr, this message translates to:
+  /// **'Revenir en haut'**
+  String get backToTop;
+
+  /// No description provided for @recentSearches.
+  ///
+  /// In fr, this message translates to:
+  /// **'Recherches récentes'**
+  String get recentSearches;
+
+  /// No description provided for @clearHistory.
+  ///
+  /// In fr, this message translates to:
+  /// **'Effacer'**
+  String get clearHistory;
+
+  /// No description provided for @removeOne.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer un'**
+  String get removeOne;
+
+  /// No description provided for @usualsTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mes habituels'**
+  String get usualsTitle;
+
+  /// No description provided for @usualsSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce que vous commandez le plus souvent'**
+  String get usualsSubtitle;
+
+  /// No description provided for @usualsEmptyTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien encore'**
+  String get usualsEmptyTitle;
+
+  /// No description provided for @usualsEmptyDetail.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos commandes rempliront cette liste : les produits que vous reprenez le plus souvent arriveront ici.'**
+  String get usualsEmptyDetail;
+
+  /// Under a usual product: in how many recent orders it appears, and how much was taken last time.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 commande} other{{count} commandes}} · {quantity} {unit}'**
+  String usualsHabit(int count, int quantity, String unit);
+
+  /// No description provided for @usualsInCart.
+  ///
+  /// In fr, this message translates to:
+  /// **'{quantity} {unit} dans le panier'**
+  String usualsInCart(int quantity, String unit);
+
+  /// No description provided for @alertsTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Du nouveau'**
+  String get alertsTitle;
+
+  /// No description provided for @alertsDismiss.
+  ///
+  /// In fr, this message translates to:
+  /// **'Masquer'**
+  String get alertsDismiss;
+
+  /// No description provided for @alertsMore.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{et 1 autre} other{et {count} autres}}'**
+  String alertsMore(int count);
+
+  /// No description provided for @alertOrderMoved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Commande {number}'**
+  String alertOrderMoved(String number);
+
+  /// No description provided for @alertNewOffer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau panier'**
+  String get alertNewOffer;
+
+  /// No description provided for @loadFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chargement impossible'**
+  String get loadFailed;
+
+  /// No description provided for @notificationChannel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Commandes et paniers'**
+  String get notificationChannel;
+
+  /// No description provided for @notificationChannelDetail.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quand une commande change d\'état ou qu\'un nouveau panier est publié.'**
+  String get notificationChannelDetail;
 }
 
 class _AppLocalizationsDelegate

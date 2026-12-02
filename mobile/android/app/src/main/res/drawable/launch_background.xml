@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Modify this file to customize your launch splash screen -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- The icon's green, not white. This is what Android paints between tapping the icon and
-         Flutter's first frame; white here meant every launch flashed white and then went dark
-         green. It matches AppTheme.logoGreen, which is the centre of the launch animation, so
-         the hand-over is invisible. -->
-    <item android:drawable="@color/ic_launcher_background" />
+    <!-- Green, not white. This is what Android paints between tapping the icon and Flutter's
+         first frame; white here meant every launch flashed white before going green. The value
+         is the top edge of the launch animation (AppTheme.splashTop), so the hand-over from the
+         system's window to the app's own screen is invisible. -->
+    <item android:drawable="@color/splash_background" />
 
     <!-- You can insert your own image assets here -->
     <!-- <item>

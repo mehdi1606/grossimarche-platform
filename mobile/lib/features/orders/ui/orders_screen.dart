@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/i18n/language.dart';
-import '../../../core/i18n/tr_text.dart';
 import '../../../core/theme.dart';
 import '../../../shared/dates.dart';
 import '../../../shared/load_more_footer.dart';
 import '../../../shared/money.dart';
+import '../../../shared/status_message.dart';
 import '../../home/home_shell.dart';
 import '../data/order_models.dart';
 import 'order_detail_screen.dart';
@@ -32,19 +32,18 @@ class OrdersScreen extends ConsumerWidget {
         },
         child: orders.when(
           loading: () => const Center(child: CircularProgressIndicator()),
+          // A ListView rather than a Column, so pull-to-refresh still works on a screen
+          // that failed to load - which is exactly where a customer pulls.
           error: (e, _) => ListView(
-            padding: const EdgeInsets.all(32),
+            padding: const EdgeInsets.symmetric(vertical: 60),
             children: [
-              const SizedBox(height: 80),
-              const _Disc(icon: Icons.wifi_off),
-              const SizedBox(height: 14),
-              TrText('$e', textAlign: TextAlign.center),
-              const SizedBox(height: 16),
-              Center(
-                child: OutlinedButton(
-                  onPressed: () => ref.invalidate(ordersProvider),
-                  child: Text(l10n.retry),
-                ),
+              LoadFailureMessage(
+                title: l10n.loadFailed,
+                detail: '$e',
+                onRetry: () {
+                  ref.invalidate(ordersProvider);
+                  ref.invalidate(orderStatsProvider);
+                },
               ),
             ],
           ),
@@ -65,7 +64,7 @@ class OrdersScreen extends ConsumerWidget {
                     Center(
                       child: FilledButton(
                         onPressed: () =>
-                            ref.read(homeTabProvider.notifier).go(0),
+                            ref.read(homeTabProvider.notifier).go(Tabs.catalogue),
                         style: FilledButton.styleFrom(
                           minimumSize: const Size(220, 50),
                         ),

@@ -8,6 +8,7 @@ import '../../../core/theme.dart';
 import '../../../shared/dates.dart';
 import '../../../shared/money.dart';
 import '../../../shared/product_image.dart';
+import '../../../shared/status_message.dart';
 import '../data/offer_models.dart';
 import 'offer_providers.dart';
 import 'offer_screen.dart';
@@ -31,13 +32,16 @@ class OffersScreen extends ConsumerWidget {
         },
         child: offers.when(
           loading: () => const Center(child: CircularProgressIndicator()),
+          // Had no way out at all before: a customer who opened this on a dead connection
+          // was left looking at the exception, with nothing to press.
           error: (e, _) => ListView(
-            padding: const EdgeInsets.all(32),
+            padding: const EdgeInsets.symmetric(vertical: 60),
             children: [
-              const SizedBox(height: 80),
-              const _Disc(icon: Icons.wifi_off),
-              const SizedBox(height: 14),
-              TrText('$e', textAlign: TextAlign.center),
+              LoadFailureMessage(
+                title: l10n.loadFailed,
+                detail: '$e',
+                onRetry: () => ref.invalidate(offersProvider),
+              ),
             ],
           ),
           data: (list) => list.isEmpty

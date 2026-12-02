@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/auth/data/auth_repository.dart';
 import 'api/api_client.dart';
+import 'connectivity.dart';
 import 'api/token_store.dart';
 import 'notifications/push_service.dart';
 
@@ -19,12 +20,19 @@ final apiClientProvider = Provider<ApiClient>((ref) {
     // back to the sign-in screen, wherever the user happened to be.
     onSignedOut: () async =>
         ref.read(sessionProvider.notifier).set(const Session.none()),
+    // Every call reports whether the shop answered, which is what lets the banner tell "you
+    // have no network" apart from "the shop is not answering". Read lazily, never watched:
+    // the connection notifier must not depend on this provider, or the two would form a
+    // cycle neither could build out of.
+    onReachable: () => ref.read(connectionProvider.notifier).serverAnswered(),
+    onUnreachable: () =>
+        ref.read(connectionProvider.notifier).serverUnreachable(),
   );
 });
 
-/// The one line that changes when push is switched on - see push_service.dart.
+/// Push, through Firebase - see push_service.dart for what Firebase is and is not doing.
 final pushServiceProvider = Provider<PushService>(
-  (ref) => DisabledPushService(),
+  (ref) => FirebasePushService(ref.watch(deviceRegistryProvider)),
 );
 
 final deviceRegistryProvider = Provider<DeviceRegistry>(

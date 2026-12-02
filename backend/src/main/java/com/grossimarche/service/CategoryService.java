@@ -176,14 +176,32 @@ public class CategoryService {
         return url;
     }
 
+    /**
+     * Remove a category for good.
+     *
+     * This used to deactivate instead. The reason was real - {@code products.category_id} is
+     * NOT NULL and references this row, so Postgres refuses to delete a category anything
+     * points at - but the effect was a back office where "supprimer" quietly meant "masquer"
+     * and nothing could ever be taken off the list. Hiding is now its own switch, so this is
+     * free to mean what it says: it checks for the refusal and explains it, instead of
+     * working around it.
+     *
+     * Nothing here deletes products. A category standing in the way is a decision for the
+     * person at the keyboard, not something to resolve on their behalf.
+     */
     @PreAuthorize("hasAnyRole('ADMIN','STORE_MANAGER')")
     @CacheEvict(value = CacheConfig.CATEGORIES, allEntries = true)
     @Transactional
     public void delete(UUID id) {
         Category category = getById(id);
-        // Deactivate rather than hard-delete: products keep their category reference.
-        category.setActive(false);
-        categoryRepository.save(category);
+        long products = productRepository.countByCategoryId(id);
+        if (products > 0) {
+            throw new ConflictException(ErrorCode.RESOURCE_IN_USE,
+                    "Cette catégorie contient " + products + " produit"
+                            + (products > 1 ? "s" : "")
+                            + ". Déplacez-les ou supprimez-les avant de la supprimer.");
+        }
+        categoryRepository.delete(category);
     }
 
     public Category getById(UUID id) {

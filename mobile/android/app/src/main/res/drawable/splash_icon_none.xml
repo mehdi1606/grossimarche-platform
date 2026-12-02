@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Nothing, on purpose. Android 12 and later always draw their own splash screen before the app
+  starts, and by default they put the launcher icon on it - so a customer saw the mark, then
+  the launch animation opened on a basket, then ended on the mark again. Handing the system a
+  transparent icon leaves it drawing only the background colour, which is the colour the
+  animation's first frame opens on, so the two are one continuous green.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@android:color/transparent" />
+    <size android:width="48dp" android:height="48dp" />
+</shape>

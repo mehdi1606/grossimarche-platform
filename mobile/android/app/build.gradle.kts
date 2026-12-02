@@ -4,6 +4,7 @@ plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+    id("com.google.gms.google-services")
 }
 
 // The upload key's location and passwords, from android/key.properties - a file kept out of
@@ -22,10 +23,18 @@ val hasUploadKey = keyProperties.getProperty("storeFile") != null
 
 android {
     namespace = "ma.marketfood.app"
-    compileSdk = flutter.compileSdkVersion
+    // 37, not Flutter's own default of 36: flutter_local_notifications and the workmanager
+    // plugins are published against it and the build refuses them otherwise. compileSdk only
+    // says which APIs may be referenced at build time - what the app asks of the phone it is
+    // installed on is targetSdk, below, which is untouched.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        // flutter_local_notifications is written against java.time, which Android only has
+        // from API 26. Desugaring rewrites those calls so the app still runs on the older
+        // phones a wholesale customer is likely to be carrying.
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -72,4 +81,9 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // The backport the desugaring above rewrites against.
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
 }

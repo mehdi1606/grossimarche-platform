@@ -3,8 +3,8 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Android 21+ takes this one instead of drawable/launch_background.xml. It used to follow
          the system theme, so the pre-Flutter frame was white in light mode and black in dark;
-         both were a flash. The icon's green matches the launch animation behind it. -->
-    <item android:drawable="@color/ic_launcher_background" />
+         both were a flash. This is the launch animation's own top edge. -->
+    <item android:drawable="@color/splash_background" />
 
     <!-- You can insert your own image assets here -->
     <!-- <item>

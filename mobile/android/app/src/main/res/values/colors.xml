@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="ic_launcher_background">#1A6A45</color>
+    <!-- The colour at the edges of the launch screen - see AppTheme.splashTop. What
+         Android paints between the icon tap and Flutter's first frame. -->
+    <color name="splash_background">#103626</color>
+    <!-- Behind the white mark on a notification - the shop's green, as on the launcher.
+         Referenced from the manifest, so it cannot live in Dart. -->
+    <color name="notification_color">#1A6A45</color>
 </resources>

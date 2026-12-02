@@ -19,6 +19,7 @@ class ProductImage extends StatelessWidget {
     required this.name,
     this.size,
     this.radius = 12,
+    this.fallback,
   });
 
   final String? url;
@@ -28,13 +29,18 @@ class ProductImage extends StatelessWidget {
   final double? size;
   final double radius;
 
+  /// What to draw instead when there is no picture, or the picture will not load. Null falls
+  /// back to the lettered tile - a category passes its own pictogram here, which is a better
+  /// picture of an aisle than its first letter.
+  final Widget? fallback;
+
   @override
   Widget build(BuildContext context) {
     final image = url == null ? null : Env.media(url!);
     final shape = BorderRadius.circular(radius);
 
     if (image == null) {
-      return _Tile(name: name, size: size, radius: radius);
+      return fallback ?? _Tile(name: name, size: size, radius: radius);
     }
 
     return LayoutBuilder(
@@ -62,7 +68,7 @@ class ProductImage extends StatelessWidget {
             // A photo that fails to load falls back to the same tile: a customer should never
             // see a broken-image glyph in a shop.
             errorWidget: (_, _, _) =>
-                _Tile(name: name, size: size, radius: radius),
+                fallback ?? _Tile(name: name, size: size, radius: radius),
           ),
         );
       },

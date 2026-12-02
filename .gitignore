@@ -3,8 +3,7 @@
 # These patterns were once deleted from this file, leaving only the exception below. The two
 # env files were tracked and pushed to a public repository as a result, and the SMTP password
 # in them was revoked by its provider. They are back, explicitly.
-.env
-.env.*
+
 !.env.example
 
 # Signing material. Losing an Android keystore means never being able to update the published

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      Android 12 and later draw their own splash screen before the app starts, from these
+      attributes rather than from windowBackground. Without them the system picks the launcher
+      icon's own background (#1A6A45), which is a lighter green than the launch animation
+      opens on - so a rounded square of the wrong colour sat behind the logo for a moment and
+      then jumped. Matching both to the animation's first frame removes the jump; only the
+      mark itself is left floating on an unbroken green.
+    -->
+    <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background</item>
+        <item name="android:windowSplashScreenBackground">@color/splash_background</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/splash_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_icon_none</item>
+    </style>
+    <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">?android:colorBackground</item>
+    </style>
+</resources>

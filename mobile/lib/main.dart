@@ -7,12 +7,18 @@ import 'package:intl/intl.dart';
 import 'core/currency.dart';
 import 'core/i18n/language.dart';
 import 'core/navigation.dart';
+import 'core/notifications/background_watch.dart';
+import 'core/notifications/local_notifications.dart';
 import 'core/providers.dart';
+import 'core/splash_policy.dart';
 import 'core/theme.dart';
+import 'features/alerts/data/alert_store.dart';
+import 'features/alerts/ui/alerts_provider.dart';
 import 'features/auth/data/auth_repository.dart';
 import 'features/auth/ui/login_screen.dart';
 import 'features/home/home_shell.dart';
 import 'features/splash/ui/splash_screen.dart';
+import 'shared/offline_banner.dart';
 import 'shared/money.dart';
 
 Future<void> main() async {
@@ -29,18 +35,25 @@ Future<void> main() async {
   // this is read here and not from a provider. Amounts are untouched: the API already prices
   // in this currency.
   Money.symbol = await CurrencyStore().start();
+  // Whether this start gets the whole launch animation or just the mark. Read here, before
+  // anything is drawn, so the screen never begins one and switches to the other.
+  final splash = await SplashStore().decide();
   runApp(
     ProviderScope(
       overrides: [
         languageProvider.overrideWith(() => LanguageNotifier(language)),
       ],
-      child: const MarketFoodApp(),
+      child: MarketFoodApp(splash: splash),
     ),
   );
 }
 
 class MarketFoodApp extends ConsumerStatefulWidget {
-  const MarketFoodApp({super.key});
+  const MarketFoodApp({super.key, this.splash = SplashMode.full});
+
+  /// How much of the launch animation this start shows - decided in [main] before the first
+  /// frame. Defaults to the full one so a test, or any other caller, sees the real thing.
+  final SplashMode splash;
 
   @override
   ConsumerState<MarketFoodApp> createState() => _MarketFoodAppState();
@@ -51,10 +64,75 @@ class _MarketFoodAppState extends ConsumerState<MarketFoodApp> {
   /// somebody who signs out and back in has already watched it.
   bool _introDone = false;
 
+  /// Done once per process, after the launch animation - see [_settleNotifications].
+  bool _notificationsSettled = false;
+
+  /// Watches the app leave and come back. A shopkeeper puts the phone down, serves somebody,
+  /// and picks it up again twenty minutes later - that is the moment to find out whether an
+  /// order moved, not the moment the process happened to start.
+  late final AppLifecycleListener _lifecycle;
+
   @override
   void initState() {
     super.initState();
     _restoreSession();
+    _lifecycle = AppLifecycleListener(onResume: _lookForNews);
+  }
+
+  /// The tray, the first-time question, and the rounds that run while the app is closed.
+  ///
+  /// Held until the launch animation is over: the system dialog over a splash screen asks
+  /// for something before the shop has been seen at all, and that is the surest way to be
+  /// refused for good - Android shows it once and remembers the answer.
+  Future<void> _settleNotifications() async {
+    if (_notificationsSettled) return;
+    _notificationsSettled = true;
+
+    final l10n = await AppLocalizations.delegate.load(ref.read(languageProvider));
+    await LocalNotifications.start(
+      channelName: l10n.notificationChannel,
+      channelDetail: l10n.notificationChannelDetail,
+      onOpen: _openFromNotification,
+    );
+
+    const asked = AskedOnce();
+    if (!await asked.already()) {
+      await asked.remember();
+      await LocalNotifications.ask();
+    }
+    await _watchIfUseful();
+  }
+
+  /// Wake the app now and then to look, but only when there is both somebody to look for and
+  /// a tray to write into. Rounds that can post nothing are battery spent on nobody.
+  Future<void> _watchIfUseful() async {
+    if (ref.read(sessionProvider).status != SessionStatus.signedIn) return;
+    if (!await LocalNotifications.isAllowed()) return;
+    await BackgroundWatch.start();
+  }
+
+  /// A tap on a notification: "order:<id>" or "offer:<slug>" - see Alert.payload.
+  void _openFromNotification(String payload) {
+    switch (alertFromPayload(payload)) {
+      case (kind: AlertKind.order, id: final id):
+        openOrder(id);
+      case (kind: AlertKind.offer, id: final id):
+        openOffer(id);
+      case null:
+        break;
+    }
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  void _lookForNews() {
+    if (ref.read(sessionProvider).status == SessionStatus.signedIn) {
+      ref.read(alertsProvider.notifier).refresh();
+    }
   }
 
   /// Decide, once, whether the stored session is still worth anything.
@@ -123,9 +201,21 @@ class _MarketFoodAppState extends ConsumerState<MarketFoodApp> {
       if (next.status == SessionStatus.signedIn &&
           previous?.status != SessionStatus.signedIn) {
         push.start(onOpenOrder: openOrder, onOpenOffer: openOffer);
+        // What moved while they were away. Runs after the session is set, so the provider
+        // already knows whose orders to ask for.
+        _lookForNews();
+        // And keep looking while the app is closed - see BackgroundWatch for what Android
+        // actually promises there.
+        _watchIfUseful();
       } else if (next.status == SessionStatus.signedOut &&
           previous?.status == SessionStatus.signedIn) {
         push.stop();
+        // Nobody to look for any more.
+        BackgroundWatch.stop();
+        // A shop phone changes hands: the next person must not inherit what this one had
+        // already read, nor be told about their orders.
+        final left = previous?.user?.id;
+        if (left != null) ref.read(alertsProvider.notifier).forget(left);
         // Signed out from deep inside the app (expired session, deleted account): the screens
         // pushed over the home would otherwise stay on top of the sign-in screen.
         navigatorKey.currentState?.popUntil((route) => route.isFirst);
@@ -151,6 +241,11 @@ class _MarketFoodAppState extends ConsumerState<MarketFoodApp> {
         GlobalCupertinoLocalizations.delegate,
       ],
 
+      // Above every screen, including the ones pushed over the home: losing signal is not a
+      // property of any one page, and a customer must be told once wherever they are standing.
+      builder: (context, child) =>
+          OfflineBanner(child: child ?? const SizedBox.shrink()),
+
       // The launch animation holds the screen until it has finished AND the stored session has
       // been settled - whichever takes longer. Two reasons in one: a customer never sees the
       // sign-in screen flash past before the app realises they are already signed in, and the
@@ -160,8 +255,12 @@ class _MarketFoodAppState extends ConsumerState<MarketFoodApp> {
         child: (!_introDone || session.status == SessionStatus.unknown)
             ? SplashScreen(
                 key: const ValueKey('splash'),
+                mode: widget.splash,
                 onFinished: () {
-                  if (mounted) setState(() => _introDone = true);
+                  if (!mounted) return;
+                  setState(() => _introDone = true);
+                  // Now that there is a shop behind it, not over the splash.
+                  _settleNotifications();
                 },
               )
             : switch (session.status) {

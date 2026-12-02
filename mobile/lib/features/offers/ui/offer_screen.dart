@@ -7,6 +7,7 @@ import '../../../core/theme.dart';
 import '../../../shared/dates.dart';
 import '../../../shared/money.dart';
 import '../../../shared/product_image.dart';
+import '../../../shared/status_message.dart';
 import '../../cart/ui/cart_providers.dart';
 import '../../cart/ui/cart_screen.dart';
 import '../data/offer_models.dart';
@@ -70,9 +71,10 @@ class _OfferScreenState extends ConsumerState<OfferScreen> {
       error: (e, _) => Scaffold(
         appBar: AppBar(title: Text(context.l10n.offerTitle)),
         body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(32),
-            child: TrText('$e', textAlign: TextAlign.center),
+          child: LoadFailureMessage(
+            title: context.l10n.loadFailed,
+            detail: '$e',
+            onRetry: () => ref.invalidate(offerProvider(widget.slug)),
           ),
         ),
       ),

@@ -125,7 +125,12 @@ class ProductsNotifier extends AsyncNotifier<PagedList<ProductSummary>> {
           inStockOnly: filter.inStockOnly,
           size: _pageSize,
         );
-    return PagedList(items: first.items, page: 0, last: first.last);
+    return PagedList(
+      items: first.items,
+      page: 0,
+      last: first.last,
+      total: first.totalElements,
+    );
   }
 
   Future<void> loadMore() async {
@@ -154,6 +159,7 @@ class ProductsNotifier extends AsyncNotifier<PagedList<ProductSummary>> {
           items: [...current.items, ...next.items],
           page: current.page + 1,
           last: next.last,
+          total: next.totalElements,
         ),
       );
     } on CatalogueFailure catch (e) {

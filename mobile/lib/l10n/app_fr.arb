@@ -412,5 +412,63 @@
   "invoiceColPrice": "Prix",
   "invoiceColAmount": "Montant",
   "invoicePaymentMethod": "Paiement",
-  "invoiceDiscount": "Remise"
+  "invoiceDiscount": "Remise",
+  "offlineBanner": "Vous êtes hors ligne",
+  "offlineTitle": "Impossible de se connecter",
+  "offlineDetail": "Vérifiez votre connexion réseau ou wifi, puis réessayez.",
+  "refresh": "Actualiser",
+  "unreachableBanner": "Market Food est injoignable",
+  "aisleSearchHint": "Chercher dans {category}",
+  "@aisleSearchHint": {
+    "description": "The search field inside one aisle. Naming the aisle is what says where it looks.",
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "backToTop": "Revenir en haut",
+  "recentSearches": "Recherches récentes",
+  "clearHistory": "Effacer",
+  "removeOne": "Retirer un",
+  "usualsTitle": "Mes habituels",
+  "usualsSubtitle": "Ce que vous commandez le plus souvent",
+  "usualsEmptyTitle": "Rien encore",
+  "usualsEmptyDetail": "Vos commandes rempliront cette liste : les produits que vous reprenez le plus souvent arriveront ici.",
+  "usualsHabit": "{count, plural, =1{1 commande} other{{count} commandes}} · {quantity} {unit}",
+  "@usualsHabit": {
+    "description": "Under a usual product: in how many recent orders it appears, and how much was taken last time.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "quantity": {
+        "type": "int"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "usualsInCart": "{quantity} {unit} dans le panier",
+  "@usualsInCart": {
+    "placeholders": {
+      "quantity": {
+        "type": "int"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "alertsTitle": "Du nouveau",
+  "alertsDismiss": "Masquer",
+  "alertsMore": "{count, plural, =1{et 1 autre} other{et {count} autres}}",
+  "@alertsMore": {"placeholders": {"count": {"type": "int"}}},
+  "alertOrderMoved": "Commande {number}",
+  "@alertOrderMoved": {"placeholders": {"number": {"type": "String"}}},
+  "alertNewOffer": "Nouveau panier",
+  "loadFailed": "Chargement impossible",
+  "notificationChannel": "Commandes et paniers",
+  "notificationChannelDetail": "Quand une commande change d'état ou qu'un nouveau panier est publié."
 }

@@ -1228,4 +1228,103 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get invoiceDiscount => 'الخصم';
+
+  @override
+  String get offlineBanner => 'أنت غير متصل بالإنترنت';
+
+  @override
+  String get offlineTitle => 'تعذّر الاتصال';
+
+  @override
+  String get offlineDetail =>
+      'تحقق من اتصال الشبكة أو الواي فاي ثم أعد المحاولة.';
+
+  @override
+  String get refresh => 'تحديث';
+
+  @override
+  String get unreachableBanner => 'تعذّر الوصول إلى ماركت فود';
+
+  @override
+  String aisleSearchHint(String category) {
+    return 'ابحث في $category';
+  }
+
+  @override
+  String get backToTop => 'العودة إلى الأعلى';
+
+  @override
+  String get recentSearches => 'عمليات البحث الأخيرة';
+
+  @override
+  String get clearHistory => 'حذف';
+
+  @override
+  String get removeOne => 'إزالة واحد';
+
+  @override
+  String get usualsTitle => 'مشترياتي المعتادة';
+
+  @override
+  String get usualsSubtitle => 'ما تطلبه في كل مرة';
+
+  @override
+  String get usualsEmptyTitle => 'لا شيء بعد';
+
+  @override
+  String get usualsEmptyDetail =>
+      'ستظهر هنا المنتجات التي تعيد طلبها أكثر من غيرها، بعد أول طلب.';
+
+  @override
+  String usualsHabit(int count, int quantity, String unit) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count طلبات',
+      two: 'طلبان',
+      one: 'طلب واحد',
+    );
+    return '$_temp0 · $quantity $unit';
+  }
+
+  @override
+  String usualsInCart(int quantity, String unit) {
+    return '$quantity $unit في السلة';
+  }
+
+  @override
+  String get alertsTitle => 'جديد';
+
+  @override
+  String get alertsDismiss => 'إخفاء';
+
+  @override
+  String alertsMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'و$count أخرى',
+      two: 'واثنان آخران',
+      one: 'وواحد آخر',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String alertOrderMoved(String number) {
+    return 'الطلب $number';
+  }
+
+  @override
+  String get alertNewOffer => 'سلة جديدة';
+
+  @override
+  String get loadFailed => 'تعذّر التحميل';
+
+  @override
+  String get notificationChannel => 'الطلبات والسلال';
+
+  @override
+  String get notificationChannelDetail =>
+      'عند تغيّر حالة طلب أو نشر سلة جديدة.';
 }

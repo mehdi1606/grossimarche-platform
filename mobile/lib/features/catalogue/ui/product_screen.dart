@@ -6,9 +6,11 @@ import '../../../core/i18n/tr_text.dart';
 import '../../../core/theme.dart';
 import '../../../shared/money.dart';
 import '../../../shared/product_image.dart';
+import '../../../shared/status_message.dart';
 import '../../cart/ui/add_to_cart.dart';
 import '../data/catalogue_models.dart';
 import 'catalogue_providers.dart';
+import 'category_products_screen.dart';
 import 'product_extras.dart';
 import 'reviews_section.dart';
 import 'widgets/price_label.dart';
@@ -32,25 +34,10 @@ class ProductScreen extends ConsumerWidget {
       error: (e, _) => Scaffold(
         appBar: AppBar(title: Text(context.l10n.productTitle)),
         body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(32),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(
-                  Icons.error_outline,
-                  size: 48,
-                  color: AppTheme.muted,
-                ),
-                const SizedBox(height: 14),
-                TrText('$e', textAlign: TextAlign.center),
-                const SizedBox(height: 18),
-                OutlinedButton(
-                  onPressed: () => ref.invalidate(productProvider(idOrSlug)),
-                  child: Text(context.l10n.retry),
-                ),
-              ],
-            ),
+          child: LoadFailureMessage(
+            title: context.l10n.loadFailed,
+            detail: '$e',
+            onRetry: () => ref.invalidate(productProvider(idOrSlug)),
           ),
         ),
       ),
@@ -141,21 +128,7 @@ class _DetailsState extends ConsumerState<_Details> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (product.categoryName != null)
-                    TrText(
-                      product.categoryName!,
-                      // The product endpoint sends the category's French name only, so the
-                      // Arabic comes from the category list the catalogue has already
-                      // loaded - the same rows, with the shop's own translation on them.
-                      arabic: ref
-                          .watch(categoriesProvider)
-                          .value
-                          ?.where((c) => c.id == product.categoryId)
-                          .firstOrNull
-                          ?.nameAr,
-                      format: (name) => name.toUpperCase(),
-                      style: AppTheme.eyebrow.copyWith(color: AppTheme.brass),
-                    ),
+                  _CategoryLink(product: product),
                   const SizedBox(height: 6),
                   TrText(
                     product.name,
@@ -397,10 +370,7 @@ class _Attributes extends StatelessWidget {
                   flex: 4,
                   child: TrText(
                     attribute.name,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: AppTheme.muted,
-                    ),
+                    style: const TextStyle(fontSize: 13, color: AppTheme.muted),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -495,6 +465,60 @@ class _Tiers extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// The category over the product's name, as a way into that aisle.
+///
+/// It has always been printed here and never led anywhere, which is a waste of the one line
+/// on the screen that answers "what else like this do you sell?". Tapping it opens the aisle.
+class _CategoryLink extends ConsumerWidget {
+  const _CategoryLink({required this.product});
+
+  final ProductDetail product;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final name = product.categoryName;
+    final id = product.categoryId;
+    if (name == null || id == null) return const SizedBox.shrink();
+
+    // The product endpoint sends the category's French name only, so the Arabic - and the
+    // picture and the count - come from the category list the catalogue has already loaded.
+    final known = ref
+        .watch(categoriesProvider)
+        .value
+        ?.where((c) => c.id == id)
+        .firstOrNull;
+    final category = known ?? Category(id: id, name: name, slug: '');
+
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(6),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => CategoryProductsScreen(category: category),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TrText(
+                name,
+                arabic: category.nameAr,
+                format: (value) => value.toUpperCase(),
+                style: AppTheme.eyebrow.copyWith(color: AppTheme.brass),
+              ),
+              const SizedBox(width: 3),
+              const Icon(Icons.chevron_right, size: 15, color: AppTheme.brass),
+            ],
+          ),
+        ),
       ),
     );
   }

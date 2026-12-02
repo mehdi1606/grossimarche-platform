@@ -42,6 +42,7 @@ class Category {
     required this.name,
     required this.slug,
     this.nameAr,
+    this.icon,
     this.imageUrl,
     this.productCount = 0,
   });
@@ -51,6 +52,7 @@ class Category {
     name: json['name'] as String? ?? '',
     slug: json['slug'] as String? ?? '',
     nameAr: _text(json['nameAr']),
+    icon: _text(json['icon']),
     imageUrl: _text(json['imageUrl']),
     productCount: (json['productCount'] as num?)?.toInt() ?? 0,
   );
@@ -63,6 +65,12 @@ class Category {
   /// the back office. Null when nobody has translated this one yet - and only then does the
   /// app fall back to machine translation. See `TrText`.
   final String? nameAr;
+
+  /// The pictogram key the back office picked for this aisle - "oil", "rice", "coffee".
+  /// Drawn whenever there is no uploaded picture, which is most categories in most shops.
+  /// See `categoryIcon` in ui/widgets/category_visual.dart.
+  final String? icon;
+
   final String? imageUrl;
   final int productCount;
 }

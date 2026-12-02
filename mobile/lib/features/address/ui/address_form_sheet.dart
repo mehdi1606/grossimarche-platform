@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/i18n/language.dart';
 import '../../../core/i18n/tr_text.dart';
 import '../../../shared/money.dart';
+import '../../../shared/status_message.dart';
 import '../data/address_models.dart';
 import '../data/address_repository.dart';
 import 'address_providers.dart';
@@ -111,8 +112,11 @@ class _AddressFormSheetState extends ConsumerState<AddressFormSheet> {
                 padding: EdgeInsets.symmetric(vertical: 24),
                 child: Center(child: CircularProgressIndicator()),
               ),
+              // The sheet is still usable without the list - the rest of the address can be
+              // filled in - so this says what happened and offers the list again rather
+              // than printing the exception across the form.
               error: (e, _) =>
-                  TrText('$e', style: const TextStyle(color: Colors.red)),
+                  InlineFailure(onRetry: () => ref.invalidate(deliveryCitiesProvider)),
               data: (list) => Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [

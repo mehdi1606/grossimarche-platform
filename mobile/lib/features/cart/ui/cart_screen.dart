@@ -6,6 +6,7 @@ import '../../../core/i18n/tr_text.dart';
 import '../../../core/theme.dart';
 import '../../../shared/money.dart';
 import '../../../shared/product_image.dart';
+import '../../../shared/status_message.dart';
 import '../../checkout/ui/checkout_screen.dart';
 import '../../home/home_shell.dart';
 import '../data/cart_models.dart';
@@ -48,12 +49,12 @@ class CartScreen extends ConsumerWidget {
       ),
       body: cart.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => _Centered(
-          icon: Icons.error_outline,
-          title: l10n.cartUnavailable,
-          detail: '$e',
-          action: l10n.retry,
-          onAction: () => ref.read(cartProvider.notifier).reload(),
+        error: (e, _) => Center(
+          child: LoadFailureMessage(
+            title: l10n.cartUnavailable,
+            detail: '$e',
+            onRetry: () => ref.read(cartProvider.notifier).reload(),
+          ),
         ),
         data: (c) => c.isEmpty
             ? _Centered(
@@ -62,7 +63,7 @@ class CartScreen extends ConsumerWidget {
                 detail: l10n.cartEmptyDetail,
                 action: l10n.continueShopping,
                 onAction: () {
-                  ref.read(homeTabProvider.notifier).go(0);
+                  ref.read(homeTabProvider.notifier).go(Tabs.catalogue);
                   Navigator.of(context).popUntil((r) => r.isFirst);
                 },
               )

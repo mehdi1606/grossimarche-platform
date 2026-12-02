@@ -10,7 +10,17 @@ import {
   TableRow,
 } from "@windmill/react-ui";
 import { useTranslation } from "react-i18next";
-import { FiEdit, FiImage, FiLayers, FiPlus, FiSearch, FiTrash2, FiX } from "react-icons/fi";
+import {
+  FiEdit,
+  FiImage,
+  FiLayers,
+  FiPlus,
+  FiSearch,
+  FiToggleLeft,
+  FiToggleRight,
+  FiTrash2,
+  FiX,
+} from "react-icons/fi";
 
 //internal import
 import PageTitle from "@/components/Typography/PageTitle";
@@ -120,11 +130,17 @@ const Category = () => {
     }
   };
 
+  // Hiding a category from the shop. Nothing is lost: the products keep their link and the
+  // category comes back with one more click. Deleting is the other button, and it is final.
   const toggle = async (row) => {
+    const hiding = row.status === "show";
     try {
       await CategoryServices.updateStatus(row._id, {
-        status: row.status === "show" ? "hide" : "show",
+        status: hiding ? "hide" : "show",
       });
+      notifySuccess(
+        hiding ? "Catégorie masquée de la boutique." : "Catégorie visible en boutique."
+      );
       await load();
     } catch (err) {
       notifyError(err?.response?.data?.message || err?.message);
@@ -134,7 +150,7 @@ const Category = () => {
   const confirmDelete = async () => {
     try {
       await CategoryServices.deleteCategory(deleteTarget._id);
-      notifySuccess("Catégorie désactivée.");
+      notifySuccess("Catégorie supprimée.");
       setDeleteTarget(null);
       await load();
     } catch (err) {
@@ -253,10 +269,26 @@ const Category = () => {
                   <TableCell className="text-sm text-gray-500">{row.slug}</TableCell>
                   <TableCell>{row.productCount}</TableCell>
                   <TableCell>
-                    <button onClick={() => toggle(row)}>
+                    {/* It was always a button; it just did not look like one, so nobody
+                        pressed it and "supprimer" was used to hide things instead. */}
+                    <button
+                      type="button"
+                      onClick={() => toggle(row)}
+                      title={
+                        row.status === "show"
+                          ? "Masquer de la boutique"
+                          : "Afficher en boutique"
+                      }
+                      className="group inline-flex cursor-pointer items-center gap-1.5 rounded-full transition hover:opacity-75 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-800"
+                    >
                       <Badge type={row.status === "show" ? "success" : "neutral"}>
                         {row.status === "show" ? "Active" : "Inactive"}
                       </Badge>
+                      {row.status === "show" ? (
+                        <FiToggleRight className="h-4 w-4 text-emerald-500 transition group-hover:text-emerald-600" />
+                      ) : (
+                        <FiToggleLeft className="h-4 w-4 text-gray-300 transition group-hover:text-gray-500 dark:text-gray-600" />
+                      )}
                     </button>
                   </TableCell>
                   <TableCell className="text-right">
@@ -462,10 +494,25 @@ const Category = () => {
           </>
         }
       >
-        <p className="text-sm text-gray-600 dark:text-gray-300">
-          Deactivate <span className="font-semibold">{deleteTarget?.name?.en}</span>? Products
-          keep their category link.
-        </p>
+        <div className="space-y-3 text-sm text-gray-600 dark:text-gray-300">
+          <p>
+            Supprimer définitivement{" "}
+            <span className="font-semibold">{deleteTarget?.name?.en}</span> ? Cette action est
+            irréversible.
+          </p>
+          {deleteTarget?.productCount > 0 ? (
+            <p className="rounded-lg bg-amber-50 p-3 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
+              Elle contient {deleteTarget.productCount} produit
+              {deleteTarget.productCount > 1 ? "s" : ""}. La suppression sera refusée tant
+              qu’ils n’auront pas été déplacés ou supprimés — une catégorie ne part jamais
+              avec ses produits.
+            </p>
+          ) : null}
+          <p className="text-gray-500 dark:text-gray-400">
+            Pour la retirer de la boutique sans la perdre, cliquez plutôt sur son statut pour
+            la passer en <span className="font-medium">Inactive</span>.
+          </p>
+        </div>
       </Modal>
     </>
   );

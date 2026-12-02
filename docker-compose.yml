@@ -98,6 +98,11 @@ services:
       REDIS_PORT: 6379
       JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:-}
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:-}
+      # How long a sign-in lasts before the customer has to do it again. Counted from the
+      # sign-in itself and never reset by use, so the backend's own 24h default signed the
+      # mobile app out every single day - while the phone was still holding a token good for
+      # thirty. Signing out still ends the session immediately, whatever this says.
+      MAX_SESSION_TTL: ${MAX_SESSION_TTL:-30d}
       API_PUBLIC_URL: ${PUBLIC_ORIGIN:-http://localhost}
       CORS_ALLOWED_ORIGINS: ${PUBLIC_ORIGIN:-http://localhost}
       # OTP delivery. 'smtp' sends the e-mail codes through the SMTP account below; SMS

@@ -6,6 +6,7 @@ import '../../../core/i18n/tr_text.dart';
 import '../../../core/providers.dart';
 import '../../../core/theme.dart';
 import '../../../shared/language_switch.dart';
+import '../../../shared/status_message.dart';
 import '../../address/data/address_models.dart';
 import '../../info/ui/about_screen.dart';
 import '../../info/ui/info_screens.dart';
@@ -72,7 +73,9 @@ class _ProfileCard extends ConsumerWidget {
         height: 96,
         child: Center(child: CircularProgressIndicator()),
       ),
-      error: (e, _) => TrText('$e'),
+      // Inside a card, with the rest of the account still usable underneath it.
+      error: (e, _) =>
+          InlineFailure(onRetry: () => ref.invalidate(profileProvider)),
       data: (p) => Container(
         padding: const EdgeInsetsDirectional.fromSTEB(18, 18, 6, 18),
         decoration: BoxDecoration(
@@ -228,15 +231,14 @@ class _Addresses extends ConsumerWidget {
             label: Text(l10n.add),
           ),
         ),
-        Container(
-          decoration: AppTheme.card(),
+        _Card(
           child: addresses.when(
             loading: () => const Padding(
               padding: EdgeInsets.all(20),
               child: Center(child: CircularProgressIndicator()),
             ),
             error: (e, _) =>
-                Padding(padding: const EdgeInsets.all(16), child: TrText('$e')),
+                InlineFailure(onRetry: () => ref.invalidate(addressesProvider)),
             data: (list) => list.isEmpty
                 ? ListTile(
                     leading: const _IconDisc(
@@ -418,8 +420,7 @@ class _Security extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _SectionHeader(l10n.securitySection),
-        Container(
-          decoration: AppTheme.card(),
+        _Card(
           child: Column(
             children: [
               _SettingTile(
@@ -550,10 +551,37 @@ class _Group extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) => _Card(
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-    decoration: AppTheme.card(),
     child: Column(children: children),
+  );
+}
+
+/// A white card on the cream page, as [AppTheme.card] draws it - but a Material rather than a
+/// painted box.
+///
+/// The rows inside these cards are ListTiles, and a tile paints its ripple on the nearest
+/// Material above it. Under a DecoratedBox there was no Material between the tile and the
+/// page, so every tap on "Changer le mot de passe", on a language, on a help link landed with
+/// no feedback at all - and in a debug build Flutter said so, loudly, on every build of this
+/// screen.
+class _Card extends StatelessWidget {
+  const _Card({required this.child, this.padding = EdgeInsets.zero});
+
+  final Widget child;
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.white,
+    // The ripple is clipped to the card's own corners.
+    clipBehavior: Clip.antiAlias,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(18),
+      side: BorderSide(color: AppTheme.line.withValues(alpha: 0.7)),
+    ),
+    shadowColor: Colors.transparent,
+    child: Padding(padding: padding, child: child),
   );
 }
 
@@ -577,16 +605,15 @@ class _Help extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _SectionHeader(l10n.helpSection),
-        Container(
-          decoration: AppTheme.card(),
+        _Card(
           child: Column(
             children: [
               _SettingTile(
                 icon: Icons.storefront_outlined,
                 label: l10n.aboutTitle,
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const AboutScreen()),
-                ),
+                onTap: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const AboutScreen())),
               ),
               divider,
               _SettingTile(

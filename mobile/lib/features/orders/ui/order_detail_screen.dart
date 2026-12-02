@@ -6,6 +6,7 @@ import '../../../core/i18n/tr_text.dart';
 import '../../../core/theme.dart';
 import '../../../shared/dates.dart';
 import '../../../shared/money.dart';
+import '../../../shared/status_message.dart';
 import '../data/order_models.dart';
 import '../data/order_repository.dart';
 import '../../cart/ui/cart_screen.dart';
@@ -38,15 +39,12 @@ class OrderDetailScreen extends ConsumerWidget {
         child: order.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => ListView(
+            padding: const EdgeInsets.symmetric(vertical: 60),
             children: [
-              const SizedBox(height: 120),
-              Center(child: TrText('$e', textAlign: TextAlign.center)),
-              const SizedBox(height: 16),
-              Center(
-                child: OutlinedButton(
-                  onPressed: () => ref.invalidate(orderProvider(orderId)),
-                  child: Text(context.l10n.retry),
-                ),
+              LoadFailureMessage(
+                title: context.l10n.loadFailed,
+                detail: '$e',
+                onRetry: () => ref.invalidate(orderProvider(orderId)),
               ),
             ],
           ),

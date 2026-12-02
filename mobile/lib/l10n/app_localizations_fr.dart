@@ -1233,4 +1233,101 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get invoiceDiscount => 'Remise';
+
+  @override
+  String get offlineBanner => 'Vous êtes hors ligne';
+
+  @override
+  String get offlineTitle => 'Impossible de se connecter';
+
+  @override
+  String get offlineDetail =>
+      'Vérifiez votre connexion réseau ou wifi, puis réessayez.';
+
+  @override
+  String get refresh => 'Actualiser';
+
+  @override
+  String get unreachableBanner => 'Market Food est injoignable';
+
+  @override
+  String aisleSearchHint(String category) {
+    return 'Chercher dans $category';
+  }
+
+  @override
+  String get backToTop => 'Revenir en haut';
+
+  @override
+  String get recentSearches => 'Recherches récentes';
+
+  @override
+  String get clearHistory => 'Effacer';
+
+  @override
+  String get removeOne => 'Retirer un';
+
+  @override
+  String get usualsTitle => 'Mes habituels';
+
+  @override
+  String get usualsSubtitle => 'Ce que vous commandez le plus souvent';
+
+  @override
+  String get usualsEmptyTitle => 'Rien encore';
+
+  @override
+  String get usualsEmptyDetail =>
+      'Vos commandes rempliront cette liste : les produits que vous reprenez le plus souvent arriveront ici.';
+
+  @override
+  String usualsHabit(int count, int quantity, String unit) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count commandes',
+      one: '1 commande',
+    );
+    return '$_temp0 · $quantity $unit';
+  }
+
+  @override
+  String usualsInCart(int quantity, String unit) {
+    return '$quantity $unit dans le panier';
+  }
+
+  @override
+  String get alertsTitle => 'Du nouveau';
+
+  @override
+  String get alertsDismiss => 'Masquer';
+
+  @override
+  String alertsMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'et $count autres',
+      one: 'et 1 autre',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String alertOrderMoved(String number) {
+    return 'Commande $number';
+  }
+
+  @override
+  String get alertNewOffer => 'Nouveau panier';
+
+  @override
+  String get loadFailed => 'Chargement impossible';
+
+  @override
+  String get notificationChannel => 'Commandes et paniers';
+
+  @override
+  String get notificationChannelDetail =>
+      'Quand une commande change d\'état ou qu\'un nouveau panier est publié.';
 }

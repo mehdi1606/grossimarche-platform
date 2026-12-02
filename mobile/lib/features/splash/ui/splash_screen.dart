@@ -1,166 +1,182 @@
-import 'dart:math' as math;
-import 'dart:ui' as ui;
+import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:video_player/video_player.dart';
 
+import '../../../core/splash_policy.dart';
 import '../../../core/theme.dart';
+import 'painted_splash.dart';
 
-/// The first two and a half seconds of the app: the basket draws itself, fills with gold, and
-/// throws off a handful of sparks.
+/// The first three seconds of the app: the basket fills, the light gathers, and it resolves
+/// into the mark.
 ///
-/// Three beats, in the order a sign-painter would work: the white outline is pulled upward out
-/// of nothing, the gold mark settles into it, then the whole thing catches the light. They
-/// overlap deliberately - the gold starts before the outline has finished - because three
-/// strictly separate stages read as three waits, and this one has to be over before a buyer
-/// taps again.
+/// The sequence is a rendered file (assets/splash/intro.mp4), played by the platform's own
+/// video decoder. That decoder is hardware, which is the whole reason for choosing it: the
+/// frames cost the CPU nothing, so the launch animation never competes with the work the app
+/// is doing behind it - reading the stored session, asking the server who the customer is. An
+/// animated WebP of the same thing is decoded in software, frame by frame, on the very thread
+/// that is trying to start the shop.
 ///
-/// The two layers are the real app icon, split into its white and gold parts at build time
-/// (assets/icon/logo_outline.png and logo_mark.png), so nothing here is a redrawing of the
-/// logo that could drift from it later.
+/// The file is authored at 1080x2340 with every frame carrying its own background out to the
+/// edges, so it fills a phone with nothing added around it. An earlier version put a square
+/// animation between two fixed green bands, and because the render's background brightens and
+/// dims as it plays, those bands drew a rectangle around it on every frame.
+///
+/// If the file will not decode - an unusual codec, a half-written install - [PaintedSplash]
+/// takes over and draws the same idea. A customer sees a launch animation either way.
 class SplashScreen extends StatefulWidget {
-  const SplashScreen({super.key, required this.onFinished});
+  const SplashScreen({
+    super.key,
+    required this.onFinished,
+    this.mode = SplashMode.full,
+  });
+
+  /// Whether this start gets the whole sequence or just the mark - see [SplashStore].
+  final SplashMode mode;
 
   /// Called once, when the animation is over. The app decides what to show next: the shop for
   /// somebody already signed in, the sign-in screen otherwise.
   final VoidCallback onFinished;
 
-  /// How long the whole thing lasts. A launch animation is a cost paid by every customer at
-  /// every start, so it is kept to the length of a glance - change this one number to retime
-  /// the entire sequence; every beat below is a fraction of it.
-  static const duration = Duration(milliseconds: 2400);
+  /// What the file lasts, plus a breath on the final frame. Used as a safety net: if the
+  /// player never reports the end - a device that stalls, a decoder that gives up quietly -
+  /// the app must still open.
+  static const duration = Duration(milliseconds: 3400);
+
+  /// How long the mark is held on a start that does not get the full sequence. Long enough
+  /// to register as the shop opening, short enough that nobody waits for it.
+  static const briefDuration = Duration(milliseconds: 700);
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: SplashScreen.duration,
-  );
-
-  /// The beats, as fractions of the whole. Written as named curves rather than magic numbers
-  /// scattered through build(), so the rhythm can be read in one place.
-  late final Animation<double> _outline = CurvedAnimation(
-    parent: _controller,
-    curve: const Interval(0.02, 0.46, curve: Curves.easeOutCubic),
-  );
-
-  late final Animation<double> _gold = CurvedAnimation(
-    parent: _controller,
-    curve: const Interval(0.34, 0.64, curve: Curves.easeOutCubic),
-  );
-
-  late final Animation<double> _sparks = CurvedAnimation(
-    parent: _controller,
-    curve: const Interval(0.44, 1, curve: Curves.easeOut),
-  );
-
-  /// The last breath: everything eases up a hair, the way a stamp lifts off paper.
-  late final Animation<double> _settle = CurvedAnimation(
-    parent: _controller,
-    curve: const Interval(0.58, 0.9, curve: Curves.easeOutBack),
-  );
-
-  late final List<_Spark> _spec = _Spark.scatter(22);
-
+class _SplashScreenState extends State<SplashScreen> {
+  VideoPlayerController? _player;
+  Timer? _safetyNet;
+  bool _painted = false;
   bool _announced = false;
+
+  /// How long the player gets to be ready before the drawn version takes over. A decoder
+  /// that is going to work is ready in a few hundred milliseconds; one that is going to hang
+  /// hangs forever, and the shop cannot wait behind it.
+  static const _patience = Duration(seconds: 2);
 
   @override
   void initState() {
     super.initState();
-    _controller.addStatusListener((status) {
-      if (status == AnimationStatus.completed && !_announced) {
-        _announced = true;
-        widget.onFinished();
-      }
-    });
-    _controller.forward();
+    // Armed before anything else, and never cancelled on the way: whatever the player does -
+    // fails, stalls, reports nothing - the app opens. An earlier version started this timer
+    // after initialise() returned, so a decoder that hung took the whole launch with it.
+    _safetyNet = Timer(
+      widget.mode == SplashMode.brief
+          ? SplashScreen.briefDuration
+          : SplashScreen.duration + const Duration(seconds: 1),
+      _finish,
+    );
+    unawaited(_start());
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    // Somebody who has asked their phone to stop animating things is not asking for a logo
-    // that draws itself. Show the finished mark, hold it for a moment so the launch does not
-    // flicker, and move on.
-    if (MediaQuery.disableAnimationsOf(context) && _controller.isAnimating) {
-      _controller.duration = const Duration(milliseconds: 500);
-      _controller.value = 0.62;
+    // Somebody who has asked their phone to stop animating things is not asking for a three
+    // second launch. The drawn version honours that setting by holding the finished mark.
+    if (MediaQuery.disableAnimationsOf(context) && !_painted) {
+      setState(() => _painted = true);
     }
+  }
+
+  Future<void> _start() async {
+    // Not the first start of the day: the mark, held for a moment, and into the shop.
+    if (widget.mode == SplashMode.brief || _painted) return;
+    final player = VideoPlayerController.asset('assets/splash/intro.mp4');
+    try {
+      await player.initialize().timeout(_patience);
+      // Silent by design: an app that makes a noise when it opens is an app people open less.
+      await player.setVolume(0);
+      await player.play();
+    } on Object {
+      // Letting go of a player that never started can fail too - on a platform with no video
+      // support at all, every call down the channel throws. Swallow that separately, or it
+      // escapes this catch and the fallback below is never reached, leaving a blank screen.
+      unawaited(player.dispose().catchError((Object _) {}));
+      if (mounted) setState(() => _painted = true);
+      return;
+    }
+
+    player.addListener(_watch);
+    if (!mounted) {
+      await player.dispose();
+      return;
+    }
+    setState(() => _player = player);
+  }
+
+  /// End on the last frame rather than on a timer, so the hand-over to the shop lands where
+  /// the animation does on a slow device as well as a fast one.
+  void _watch() {
+    final player = _player;
+    if (player == null || !player.value.isInitialized) return;
+    final total = player.value.duration;
+    if (total > Duration.zero &&
+        player.value.position >= total - const Duration(milliseconds: 80)) {
+      _finish();
+    }
+  }
+
+  void _finish() {
+    if (_announced) return;
+    _announced = true;
+    widget.onFinished();
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _safetyNet?.cancel();
+    _player?.removeListener(_watch);
+    _player?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    // Big enough to be the subject of the screen, never so big it crowds a small phone.
-    final side = math.min(MediaQuery.sizeOf(context).width * 0.46, 220.0);
+    if (widget.mode == SplashMode.brief) return const _MarkOnly();
+    if (_painted) return PaintedSplash(onFinished: widget.onFinished);
 
-    return Scaffold(
-      body: DecoratedBox(
-        decoration: const BoxDecoration(
-          // The centre is the icon's own green, the same colour the Android window is painted
-          // before Flutter starts - so the hand-over from the system to the app is invisible.
-          gradient: RadialGradient(
-            center: Alignment(0, -0.08),
-            radius: 0.95,
-            colors: [AppTheme.logoGreen, AppTheme.forest900],
-          ),
-        ),
-        child: Center(
-          child: Semantics(
-            label: 'Market Food',
-            child: SizedBox(
-              width: side * 1.9,
-              height: side * 1.9,
-              child: AnimatedBuilder(
-                animation: _controller,
-                builder: (context, _) => Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    // Sparks live behind the mark: in front they would read as dirt on the logo.
-                    Positioned.fill(
-                      child: CustomPaint(
-                        painter: _SparkPainter(
-                          sparks: _spec,
-                          progress: _sparks.value,
-                          logoRadius: side * 0.5,
-                        ),
-                      ),
+    final player = _player;
+
+    // White clock and battery for the length of the animation: the phone's own icons are
+    // dark by default, and dark on this green is unreadable. The region restores whatever the
+    // screen underneath asks for the moment the splash goes.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      ),
+      child: Scaffold(
+        // The green the file opens on, so the moment before the first frame arrives is not a
+        // black rectangle. The Android window behind it is painted the same value.
+        backgroundColor: AppTheme.splashTop,
+        body: Semantics(
+          label: 'Market Food',
+          child: SizedBox.expand(
+            child: player == null
+                ? const SizedBox.shrink()
+                : FittedBox(
+                    // The file is already the shape of a phone, so on anything close to 19.5:9
+                    // this neither crops nor letterboxes; on a squarer screen it crops the top
+                    // and bottom, where there is nothing but background.
+                    fit: BoxFit.cover,
+                    clipBehavior: Clip.hardEdge,
+                    child: SizedBox(
+                      width: player.value.size.width,
+                      height: player.value.size.height,
+                      child: VideoPlayer(player),
                     ),
-                    Transform.scale(
-                      scale: 0.94 + 0.06 * _settle.value,
-                      child: SizedBox(
-                        width: side,
-                        height: side,
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            _DrawnOutline(progress: _outline.value),
-                            Opacity(
-                              opacity: _gold.value,
-                              child: Transform.scale(
-                                scale: 0.88 + 0.12 * _gold.value,
-                                child: Image.asset(
-                                  'assets/icon/logo_mark.png',
-                                  filterQuality: FilterQuality.medium,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+                  ),
           ),
         ),
       ),
@@ -168,138 +184,39 @@ class _SplashScreenState extends State<SplashScreen>
   }
 }
 
-/// The white basket, revealed from the bottom up, with the light running ahead of it.
-///
-/// The reveal is a gradient mask rather than a clip: a hard edge climbing the screen looks like
-/// a window blind, while a short fade at the top of the mask looks like a line being drawn. The
-/// blurred copy underneath is what makes the moving edge glow.
-class _DrawnOutline extends StatelessWidget {
-  const _DrawnOutline({required this.progress});
-
-  final double progress;
+/// What every start after the first of the day opens on: the mark, fading up on the same
+/// green the full animation uses, gone in well under a second.
+class _MarkOnly extends StatelessWidget {
+  const _MarkOnly();
 
   @override
-  Widget build(BuildContext context) {
-    // A little past 1 at the end, so the softened top edge clears the artwork completely.
-    final edge = progress * 1.12;
-
-    Widget masked(Widget child) => ShaderMask(
-      blendMode: BlendMode.dstIn,
-      shaderCallback: (bounds) => LinearGradient(
-        begin: Alignment.bottomCenter,
-        end: Alignment.topCenter,
-        colors: const [Colors.white, Colors.white, Colors.transparent],
-        stops: [0, (edge - 0.1).clamp(0.0, 1.0), edge.clamp(0.0, 1.0)],
-      ).createShader(bounds),
-      child: child,
-    );
-
-    const image = Image(
-      image: AssetImage('assets/icon/logo_outline.png'),
-      filterQuality: FilterQuality.medium,
-    );
-
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        // The glow: the same shape, blurred and dimmed, strongest while the line is moving.
-        Opacity(
-          opacity: 0.55 * (1 - progress) + 0.12,
-          child: ImageFiltered(
-            imageFilter: ui.ImageFilter.blur(sigmaX: 9, sigmaY: 9),
-            child: masked(image),
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+    value: const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.light,
+      statusBarBrightness: Brightness.dark,
+    ),
+    child: Scaffold(
+      backgroundColor: AppTheme.splashTop,
+      body: Semantics(
+        label: 'Market Food',
+        child: Center(
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: 1),
+            duration: const Duration(milliseconds: 420),
+            curve: Curves.easeOut,
+            builder: (context, t, child) => Opacity(
+              opacity: t,
+              child: Transform.scale(scale: 0.92 + 0.08 * t, child: child),
+            ),
+            child: Image.asset(
+              'assets/icon/logo_full.png',
+              width: MediaQuery.sizeOf(context).width * 0.38,
+              filterQuality: FilterQuality.medium,
+            ),
           ),
         ),
-        masked(image),
-      ],
-    );
-  }
-}
-
-/// One gold speck thrown off the mark.
-class _Spark {
-  const _Spark({
-    required this.angle,
-    required this.distance,
-    required this.size,
-    required this.delay,
-    required this.drift,
-  });
-
-  /// A fixed seed: the sparks must fall the same way at every launch. A different scatter each
-  /// time reads as a glitch on a screen the customer sees twenty times a day.
-  static List<_Spark> scatter(int count) {
-    final random = math.Random(20251129);
-    return List.generate(count, (i) {
-      // Biased to the upper half - sparks rise, they do not rain.
-      final angle = -math.pi * 0.95 + random.nextDouble() * math.pi * 1.9;
-      return _Spark(
-        angle: angle,
-        distance: 0.62 + random.nextDouble() * 0.78,
-        size: 1.6 + random.nextDouble() * 2.6,
-        delay: random.nextDouble() * 0.45,
-        drift: (random.nextDouble() - 0.5) * 0.5,
-      );
-    });
-  }
-
-  final double angle;
-  final double distance;
-  final double size;
-  final double delay;
-  final double drift;
-}
-
-class _SparkPainter extends CustomPainter {
-  const _SparkPainter({
-    required this.sparks,
-    required this.progress,
-    required this.logoRadius,
-  });
-
-  final List<_Spark> sparks;
-  final double progress;
-  final double logoRadius;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (progress <= 0) return;
-    final centre = Offset(size.width / 2, size.height / 2);
-    final paint = Paint()..style = PaintingStyle.fill;
-
-    for (final spark in sparks) {
-      // Each spark has its own start, so they leave the mark in a ripple rather than together.
-      final t = ((progress - spark.delay) / (1 - spark.delay)).clamp(0.0, 1.0);
-      if (t <= 0) continue;
-
-      // Out fast, then slower - a thrown spark loses speed.
-      final travel = Curves.easeOutCubic.transform(t);
-      final radius = logoRadius * (0.75 + spark.distance * travel);
-      final angle = spark.angle + spark.drift * travel;
-
-      // Bright almost at once, then gone: the fade is the whole effect.
-      final opacity = t < 0.18
-          ? t / 0.18
-          : (1 - ((t - 0.18) / 0.82)) * (1 - 0.35 * travel);
-      if (opacity <= 0.01) continue;
-
-      final at =
-          centre +
-          Offset(
-            math.cos(angle) * radius,
-            // Everything drifts upward as it travels, against the circle's own path.
-            math.sin(angle) * radius - logoRadius * 0.28 * travel,
-          );
-
-      paint.color = Color.lerp(
-        AppTheme.brassLight,
-        AppTheme.brass,
-        travel,
-      )!.withValues(alpha: opacity.clamp(0.0, 1.0));
-      canvas.drawCircle(at, spark.size * (1 - 0.35 * travel), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_SparkPainter old) => old.progress != progress;
+      ),
+    ),
+  );
 }

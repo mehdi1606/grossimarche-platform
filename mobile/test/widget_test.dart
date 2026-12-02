@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:market_food/core/i18n/language.dart';
 import 'package:market_food/core/providers.dart';
 import 'package:market_food/features/auth/ui/login_screen.dart';
+import 'package:market_food/features/splash/ui/splash_screen.dart';
 import 'package:market_food/main.dart';
 
 void main() {
@@ -26,9 +27,12 @@ void main() {
         child: const MarketFoodApp(),
       ),
     );
-    // The launch animation holds the screen for its own length before anything else is shown,
-    // so a single pump lands in the middle of it. Settle past it and assert on where the app
-    // actually sends somebody with no stored session.
+    // The launch animation holds the screen for its own length before anything else is shown.
+    // There is no video plugin in a test, so the player fails to initialise and the drawn
+    // fallback takes over - which only starts once that failure has come back. So: wait out
+    // the player's own safety net first, with its own constant so the two cannot drift apart,
+    // then settle the animation the fallback runs.
+    await tester.pump(SplashScreen.duration);
     await tester.pumpAndSettle();
 
     expect(find.byType(LoginScreen), findsOneWidget);
