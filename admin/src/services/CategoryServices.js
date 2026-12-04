@@ -74,7 +74,12 @@ const CategoryServices = {
     return requests.post(`/admin/categories/${id}/image`, fd);
   },
 
-  deleteCategory: async (id) => requests.delete(`/admin/categories/${id}`),
+  /**
+   * Remove a category. `withProducts` takes its products with it - the server still refuses
+   * if one of them is held by a bundle offer.
+   */
+  deleteCategory: async (id, withProducts = false) =>
+    requests.delete(`/admin/categories/${id}?withProducts=${withProducts ? "true" : "false"}`),
 
   updateManyCategory: async () => ({ message: "Bulk update is not supported." }),
 

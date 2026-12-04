@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -37,6 +38,9 @@ public interface ProductRepository extends JpaRepository<Product, UUID>,
      * counting only the active ones would promise a delete the database then refuses.
      */
     long countByCategoryId(UUID categoryId);
+
+    /** Every product of a category - what a category deleted "with its products" takes with it. */
+    List<Product> findByCategoryId(UUID categoryId);
 
     /**
      * Atomically decrement stock only if enough is available. Returns 1 on success, 0 if

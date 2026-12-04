@@ -6,17 +6,20 @@ import com.grossimarche.dto.catalog.CategoryRequest;
 import com.grossimarche.dto.catalog.CategoryResponse;
 import com.grossimarche.dto.mapper.CategoryMapper;
 import com.grossimarche.entity.Category;
+import com.grossimarche.entity.Product;
 import com.grossimarche.exception.BusinessException;
 import com.grossimarche.exception.ConflictException;
 import com.grossimarche.exception.ErrorCode;
 import com.grossimarche.exception.ResourceNotFoundException;
 import com.grossimarche.integration.storage.PublicMedia;
 import com.grossimarche.integration.storage.StorageService;
+import com.grossimarche.repository.CartItemRepository;
 import com.grossimarche.repository.CategoryRepository;
 import com.grossimarche.repository.ProductRepository;
 import com.grossimarche.repository.ProductTypePriceRepository;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
@@ -34,6 +37,7 @@ public class CategoryService {
 
     private final CategoryRepository categoryRepository;
     private final ProductRepository productRepository;
+    private final CartItemRepository cartItemRepository;
     private final ProductTypePriceRepository typePriceRepository;
     private final CatalogueViewer catalogueViewer;
     private final CategoryMapper categoryMapper;
@@ -53,8 +57,10 @@ public class CategoryService {
                            CatalogueTranslator catalogueTranslator,
                            StorageService storageService,
                            StorageProperties storageProperties,
-                           PublicMedia media) {
+                           PublicMedia media,
+                           CartItemRepository cartItemRepository) {
         this.media = media;
+        this.cartItemRepository = cartItemRepository;
         this.categoryRepository = categoryRepository;
         this.productRepository = productRepository;
         this.typePriceRepository = typePriceRepository;
@@ -193,7 +199,42 @@ public class CategoryService {
     @CacheEvict(value = CacheConfig.CATEGORIES, allEntries = true)
     @Transactional
     public void delete(UUID id) {
+        delete(id, false);
+    }
+
+    /**
+     * Remove a category, optionally taking its products with it.
+     *
+     * {@code withProducts} is the answer to a category that cannot be emptied one product at a
+     * time without forty clicks. It is not a way around anything: each product goes by the same
+     * rule as a product deleted on its own - baskets cleared, order lines left standing with
+     * their frozen name and price - and an offer still holding one of them stops the whole
+     * thing, because an offer with a missing component is not an offer.
+     *
+     * Done here with the repositories rather than by calling ProductService, which depends on
+     * this class: the other direction would be a circular dependency Spring refuses to start on.
+     */
+    @PreAuthorize("hasAnyRole('ADMIN','STORE_MANAGER')")
+    @CacheEvict(value = CacheConfig.CATEGORIES, allEntries = true)
+    @Transactional
+    public void delete(UUID id, boolean withProducts) {
         Category category = getById(id);
+
+        if (withProducts) {
+            List<Product> products = productRepository.findByCategoryId(id);
+            for (Product product : products) {
+                cartItemRepository.deleteByProductId(product.getId());
+            }
+            try {
+                productRepository.deleteAll(products);
+                productRepository.flush();
+            } catch (DataIntegrityViolationException e) {
+                throw new ConflictException(ErrorCode.RESOURCE_IN_USE,
+                        "Un produit de cette catégorie est utilisé dans un panier d'offres. "
+                                + "Retirez-l'en d'abord, ou masquez la catégorie.");
+            }
+        }
+
         long products = productRepository.countByCategoryId(id);
         if (products > 0) {
             throw new ConflictException(ErrorCode.RESOURCE_IN_USE,

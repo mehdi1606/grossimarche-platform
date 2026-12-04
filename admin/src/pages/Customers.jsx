@@ -15,6 +15,7 @@ import {
   FiChevronRight,
   FiSearch,
   FiSlash,
+  FiRotateCcw,
   FiTrash2,
   FiUsers,
   FiCheckCircle,
@@ -42,6 +43,7 @@ const Customers = () => {
   const { currency } = useUtilsFunction();
   const [rows, setRows] = useState([]);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [retired, setRetired] = useState(false);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
@@ -49,13 +51,13 @@ const Customers = () => {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      setRows(await CustomerServices.getAllCustomers({ searchText: query }));
+      setRows(await CustomerServices.getAllCustomers({ searchText: query, retired }));
     } catch (err) {
       notifyError(err?.response?.data?.message || err?.message);
     } finally {
       setLoading(false);
     }
-  }, [query]);
+  }, [query, retired]);
 
   useEffect(() => {
     load();
@@ -85,6 +87,18 @@ const Customers = () => {
   // and stops being able to sign in, while its orders and invoices stay exactly where they
   // are. Erasing the person is a different thing - loi 09-08 - and the customer asks for it
   // themselves from the app.
+  // Bringing one back: the server refuses DELETED from this endpoint, but it accepts ACTIVE
+  // on an account that is currently DELETED - which is exactly the undo.
+  const restore = async (row) => {
+    try {
+      await CustomerServices.updateCustomer(row._id, { status: "Active" });
+      notifySuccess("Client rétabli.");
+      await load();
+    } catch (err) {
+      notifyError(err?.response?.data?.message || err?.message);
+    }
+  };
+
   const confirmDelete = async () => {
     const target = deleteTarget;
     setDeleteTarget(null);
@@ -144,6 +158,18 @@ const Customers = () => {
             </button>
           )}
         </form>
+
+        {/* Where a retired account can be found again. Without it, taking one off the list
+            would be irreversible from the back office. */}
+        <select
+          className={`${controlCls} px-3 sm:w-56`}
+          aria-label="Filtrer les clients"
+          value={retired ? "retired" : "active"}
+          onChange={(e) => setRetired(e.target.value === "retired")}
+        >
+          <option value="active">Clients</option>
+          <option value="retired">Clients retirés</option>
+        </select>
       </div>
 
       {loading ? (
@@ -219,24 +245,38 @@ const Customers = () => {
                       >
                         Ouvrir <FiChevronRight className="h-4 w-4" />
                       </Link>
-                      <button
-                        className={
-                          row.status === "Active"
-                            ? "transition hover:text-red-500"
-                            : "transition hover:text-emerald-600"
-                        }
-                        onClick={() => toggleBlock(row)}
-                        title={row.status === "Active" ? "Block" : "Unblock"}
-                      >
-                        {row.status === "Active" ? <FiSlash /> : <FiCheckCircle />}
-                      </button>
-                      <button
-                        className="transition hover:text-red-500"
-                        onClick={() => setDeleteTarget(row)}
-                        title="Retirer de la liste"
-                      >
-                        <FiTrash2 />
-                      </button>
+                      {/* Blocking a retired account means nothing - it already cannot sign
+                          in - and the button would sit next to the one that brings it back. */}
+                      {!retired && (
+                        <button
+                          className={
+                            row.status === "Active"
+                              ? "transition hover:text-red-500"
+                              : "transition hover:text-emerald-600"
+                          }
+                          onClick={() => toggleBlock(row)}
+                          title={row.status === "Active" ? "Block" : "Unblock"}
+                        >
+                          {row.status === "Active" ? <FiSlash /> : <FiCheckCircle />}
+                        </button>
+                      )}
+                      {retired ? (
+                        <button
+                          className="transition hover:text-emerald-600"
+                          onClick={() => restore(row)}
+                          title="Rétablir ce client"
+                        >
+                          <FiRotateCcw />
+                        </button>
+                      ) : (
+                        <button
+                          className="transition hover:text-red-500"
+                          onClick={() => setDeleteTarget(row)}
+                          title="Retirer de la liste"
+                        >
+                          <FiTrash2 />
+                        </button>
+                      )}
                     </div>
                   </TableCell>
                 </TableRow>

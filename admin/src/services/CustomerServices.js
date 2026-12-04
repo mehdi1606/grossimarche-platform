@@ -2,9 +2,12 @@ import requests from "./httpService";
 import { adaptCustomer, pageContent } from "./adapters";
 
 const CustomerServices = {
-  getAllCustomers: async ({ searchText = "" } = {}) => {
+  /** `retired: true` lists the accounts taken off the list, so one can be brought back. */
+  getAllCustomers: async ({ searchText = "", retired = false } = {}) => {
     const q = searchText ? `&q=${encodeURIComponent(searchText)}` : "";
-    const res = await requests.get(`/admin/customers?size=100${q}`);
+    const res = await requests.get(
+      `/admin/customers?size=100&retired=${retired ? "true" : "false"}${q}`
+    );
     return pageContent(res).map(adaptCustomer);
   },
 

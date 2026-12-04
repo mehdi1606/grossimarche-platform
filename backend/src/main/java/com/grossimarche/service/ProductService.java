@@ -326,9 +326,13 @@ public class ProductService {
     /**
      * Remove a product for good.
      *
-     * Hiding it is the other action, and it is the one that fits almost every case: a product
-     * that has ever been sold cannot be deleted, because {@code order_items} holds what was
-     * bought at the price agreed on the day, and that record outlives the shelf.
+     * Hiding it is the other action, and it is the one that fits most cases - a hidden product
+     * can come back. This one does not.
+     *
+     * Orders are not in the way, and that is deliberate: an order line froze the name, the unit
+     * and the price at checkout, so it reads the same afterwards and only loses the link to a
+     * shelf that no longer exists (see V21). The invoice, the total and the revenue figures are
+     * untouched.
      *
      * Baskets are different and are cleared on the way through: a cart line is an intention,
      * not a record, and a product leaving the shop should leave those baskets with it.
@@ -342,14 +346,6 @@ public class ProductService {
     @Transactional
     public void delete(UUID id) {
         Product product = getById(id);
-
-        long sold = orderItemRepository.countByProductId(id);
-        if (sold > 0) {
-            throw new ConflictException(ErrorCode.RESOURCE_IN_USE,
-                    "Ce produit figure dans " + sold + " ligne" + (sold > 1 ? "s" : "")
-                            + " de commande et ne peut pas être supprimé. Masquez-le pour le "
-                            + "retirer de la boutique en gardant l'historique.");
-        }
 
         cartItemRepository.deleteByProductId(id);
         try {

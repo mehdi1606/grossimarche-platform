@@ -41,11 +41,14 @@ public class CustomerAdminService {
 
     @PreAuthorize("hasAnyRole('ADMIN','STORE_MANAGER')")
     @Transactional(readOnly = true)
-    public Page<CustomerSummaryResponse> list(String q, Pageable pageable) {
+    public Page<CustomerSummaryResponse> list(String q, boolean retired, Pageable pageable) {
         // Empty string = no filter. Never null: a null bind is typed as bytea by PostgreSQL
         // and breaks lower(...) in the search query.
         String query = (q == null) ? "" : q.trim();
-        return userRepository.searchByRole(Role.CLIENT, query, pageable).map(this::toSummary);
+        return (retired
+                ? userRepository.searchRetiredByRole(Role.CLIENT, query, pageable)
+                : userRepository.searchByRole(Role.CLIENT, query, pageable))
+                .map(this::toSummary);
     }
 
     @PreAuthorize("hasAnyRole('ADMIN','STORE_MANAGER')")

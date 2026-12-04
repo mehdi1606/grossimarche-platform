@@ -53,9 +53,14 @@ public class AdminCategoryController {
         return categoryService.update(id, body);
     }
 
+    /**
+     * Remove the category. {@code withProducts=true} takes its products with it - see
+     * CategoryService.delete for what still stands in the way.
+     */
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable UUID id) {
-        categoryService.delete(id);
+    public ResponseEntity<Void> delete(@PathVariable UUID id,
+                                       @RequestParam(defaultValue = "false") boolean withProducts) {
+        categoryService.delete(id, withProducts);
         return ResponseEntity.noContent().build();
     }
 

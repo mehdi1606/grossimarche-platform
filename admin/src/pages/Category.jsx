@@ -161,7 +161,10 @@ const Category = () => {
 
   const confirmDelete = async () => {
     try {
-      await CategoryServices.deleteCategory(deleteTarget._id);
+      await CategoryServices.deleteCategory(
+        deleteTarget._id,
+        (deleteTarget.productCount || 0) > 0
+      );
       notifySuccess("Catégorie supprimée.");
       setDeleteTarget(null);
       await load();
@@ -504,7 +507,9 @@ const Category = () => {
               Masquer
             </Button>
             <Button className="!bg-red-500 hover:!bg-red-600" onClick={confirmDelete}>
-              Supprimer définitivement
+              {(deleteTarget?.productCount || 0) > 0
+                ? `Supprimer avec ses ${deleteTarget.productCount} produits`
+                : "Supprimer définitivement"}
             </Button>
           </>
         }
@@ -517,10 +522,10 @@ const Category = () => {
           </p>
           {deleteTarget?.productCount > 0 ? (
             <p className="rounded-lg bg-amber-50 p-3 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
-              Elle contient {deleteTarget.productCount} produit
-              {deleteTarget.productCount > 1 ? "s" : ""}. La suppression sera refusée tant
-              qu’ils n’auront pas été déplacés ou supprimés — une catégorie ne part jamais
-              avec ses produits.
+              Ses {deleteTarget.productCount} produit
+              {deleteTarget.productCount > 1 ? "s seront supprimes" : " sera supprime"} avec
+              elle. Les commandes deja passees gardent leurs lignes, leur prix et leur
+              total : seul le lien vers la fiche produit disparait.
             </p>
           ) : null}
           <p className="text-gray-500 dark:text-gray-400">

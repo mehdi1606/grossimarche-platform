@@ -6,6 +6,7 @@ import com.grossimarche.dto.order.OrderStatusHistoryResponse;
 import com.grossimarche.dto.order.OrderSummaryResponse;
 import com.grossimarche.entity.Order;
 import com.grossimarche.entity.OrderItem;
+import com.grossimarche.entity.Product;
 import com.grossimarche.entity.OrderStatusHistory;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.ObjectMapper;
@@ -31,8 +32,13 @@ public class OrderMapper {
     }
 
     public OrderItemResponse toItem(OrderItem item) {
-        return new OrderItemResponse(item.getProduct().getId(), item.getProductNameSnapshot(),
-                item.getUnitSnapshot(), item.getQuantity(), item.getUnitPrice(), item.getLineTotal());
+        // Null once the product has been deleted from the catalogue. The line still reads
+        // correctly - the name, unit and price were frozen at checkout - it just can no longer
+        // be reordered in one tap, which both front ends already handle.
+        Product product = item.getProduct();
+        return new OrderItemResponse(product == null ? null : product.getId(),
+                item.getProductNameSnapshot(), item.getUnitSnapshot(), item.getQuantity(),
+                item.getUnitPrice(), item.getLineTotal());
     }
 
     public OrderStatusHistoryResponse toHistory(OrderStatusHistory history) {

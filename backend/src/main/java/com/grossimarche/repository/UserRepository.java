@@ -101,6 +101,22 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     Page<User> searchByRole(Role role, String q, Pageable pageable);
 
     /**
+     * The other half of that list: the accounts the shop has retired.
+     *
+     * Two queries rather than one with a flag, because the two are read at different moments
+     * and the JPQL for "either exclude this status or show only it" is harder to read than
+     * both written out. This is what makes a retirement reversible from the back office - a
+     * customer retired by mistake is otherwise reachable only through SQL.
+     */
+    @EntityGraph(attributePaths = "clientType")
+    @Query("select u from User u where u.role = :role "
+            + "and u.status = com.grossimarche.entity.enums.UserStatus.DELETED and ("
+            + ":q = '' or lower(u.fullName) like lower(concat('%', :q, '%')) "
+            + "or u.phone like concat('%', :q, '%') "
+            + "or lower(u.email) like lower(concat('%', :q, '%')))")
+    Page<User> searchRetiredByRole(Role role, String q, Pageable pageable);
+
+    /**
      * How many customers each trade segment holds, biggest first. Customers with no segment
      * yet - registered before segments, or still awaiting approval - are counted together
      * rather than dropped, so the chart's total matches the customer list.

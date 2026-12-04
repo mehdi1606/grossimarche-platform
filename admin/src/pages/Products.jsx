@@ -854,9 +854,10 @@ const Products = () => {
             l'historique, les prix, les commandes. Réversible en un clic.
           </p>
           <p className="rounded-lg bg-amber-50 p-3 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
-            <span className="font-medium">Supprimer définitivement</span> l'efface de la base.
-            Irréversible. Un produit déjà vendu ne peut pas être supprimé : sa ligne de commande
-            est la trace de ce qui a été acheté, et elle doit rester.
+            <span className="font-medium">Supprimer definitivement</span> l'efface de la
+            base. Irreversible. Les commandes deja passees gardent leurs lignes, leur prix
+            et leur total : seul le lien vers la fiche produit disparait. Un produit encore
+            utilise dans un panier d'offres ne peut pas etre supprime.
           </p>
         </div>
       </Modal>

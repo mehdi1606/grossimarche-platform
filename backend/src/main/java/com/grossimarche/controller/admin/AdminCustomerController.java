@@ -34,10 +34,12 @@ public class AdminCustomerController {
     @GetMapping
     public PageResponse<CustomerSummaryResponse> list(
             @RequestParam(required = false) String q,
+            /** true lists the accounts retired from this list, so one can be brought back. */
+            @RequestParam(defaultValue = "false") boolean retired,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         var pageable = PageRequest.of(page, Math.min(size, 100), Sort.by(Sort.Direction.DESC, "createdAt"));
-        return PageResponse.from(customerAdminService.list(q, pageable));
+        return PageResponse.from(customerAdminService.list(q, retired, pageable));
     }
 
     @GetMapping("/{id}")
