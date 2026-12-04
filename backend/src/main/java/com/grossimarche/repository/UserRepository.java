@@ -38,6 +38,9 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     long countByRole(Role role);
 
+    /** Customers the shop still has - what the dashboard tile and the customer list both show. */
+    long countByRoleAndStatusNot(Role role, UserStatus status);
+
     long countByRoleAndCreatedAtGreaterThanEqual(Role role, Instant since);
 
     Page<User> findByRoleInOrderByCreatedAtDesc(Collection<Role> roles, Pageable pageable);
@@ -124,6 +127,7 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     @Query("select coalesce(ct.name, 'Non défini') as label, count(u) as total "
             + "from User u left join u.clientType ct "
             + "where u.role = com.grossimarche.entity.enums.Role.CLIENT "
+            + "and u.status <> com.grossimarche.entity.enums.UserStatus.DELETED "
             + "group by ct.name order by count(u) desc")
     List<Object[]> countCustomersByClientType();
 }

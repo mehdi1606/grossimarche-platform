@@ -28,6 +28,7 @@ public interface OrderItemRepository extends JpaRepository<OrderItem, UUID> {
             + "oi.product.id, oi.productNameSnapshot, sum(oi.quantity), sum(oi.lineTotal)) "
             + "from OrderItem oi "
             + "where oi.order.status <> com.grossimarche.entity.enums.OrderStatus.CANCELLED "
+            + "and oi.order.user.status <> com.grossimarche.entity.enums.UserStatus.DELETED "
             + "group by oi.product.id, oi.productNameSnapshot "
             + "order by sum(oi.quantity) desc")
     List<BestSellerResponse> bestSellers(Pageable pageable);

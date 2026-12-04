@@ -7,6 +7,7 @@ import com.grossimarche.dto.dashboard.SalesPointResponse;
 import com.grossimarche.dto.mapper.OrderMapper;
 import com.grossimarche.dto.order.OrderSummaryResponse;
 import com.grossimarche.entity.enums.OrderStatus;
+import com.grossimarche.entity.enums.UserStatus;
 import com.grossimarche.entity.enums.Role;
 import com.grossimarche.repository.OrderItemRepository;
 import com.grossimarche.repository.OrderRepository;
@@ -33,6 +34,9 @@ import java.util.Map;
 @Service
 public class DashboardService {
 
+    /** Accounts taken off the customer list; their orders are left out of every figure here. */
+    private static final UserStatus RETIRED = UserStatus.DELETED;
+
     private final OrderRepository orderRepository;
     private final OrderItemRepository orderItemRepository;
     private final UserRepository userRepository;
@@ -48,26 +52,34 @@ public class DashboardService {
 
     @PreAuthorize("hasAnyRole('ADMIN','STORE_MANAGER')")
     @Transactional(readOnly = true)
+    /**
+     * The figures leave out customers the shop has retired, exactly as the lists do.
+     *
+     * Without this the two disagreed: the orders table showed three rows while the tile above
+     * it read five, and the customer count never went down. The rows are all still in the
+     * database - retiring an account hides it from the back office, it does not erase a sale -
+     * so an export or an accountant still sees everything.
+     */
     public DashboardSummaryResponse summary() {
         Instant todayStart = LocalDate.now(ZoneOffset.UTC).atStartOfDay(ZoneOffset.UTC).toInstant();
         Instant weekStart = todayStart.minus(java.time.Duration.ofDays(6));
         Instant monthStart = todayStart.minus(java.time.Duration.ofDays(29));
-        long processing = orderRepository.countByStatus(OrderStatus.CONFIRMED)
-                + orderRepository.countByStatus(OrderStatus.PREPARING)
-                + orderRepository.countByStatus(OrderStatus.OUT_FOR_DELIVERY);
+        long processing = orderRepository.countByStatusAndUserStatusNot(OrderStatus.CONFIRMED, RETIRED)
+                + orderRepository.countByStatusAndUserStatusNot(OrderStatus.PREPARING, RETIRED)
+                + orderRepository.countByStatusAndUserStatusNot(OrderStatus.OUT_FOR_DELIVERY, RETIRED);
         return new DashboardSummaryResponse(
                 orderRepository.revenueSince(todayStart),
                 orderRepository.revenueSince(weekStart),
                 orderRepository.revenueSince(monthStart),
-                orderRepository.countByCreatedAtGreaterThanEqual(todayStart),
-                orderRepository.countByCreatedAtGreaterThanEqual(weekStart),
-                orderRepository.countByCreatedAtGreaterThanEqual(monthStart),
-                orderRepository.count(),
-                orderRepository.countByStatus(OrderStatus.PENDING),
+                orderRepository.countByCreatedAtGreaterThanEqualAndUserStatusNot(todayStart, RETIRED),
+                orderRepository.countByCreatedAtGreaterThanEqualAndUserStatusNot(weekStart, RETIRED),
+                orderRepository.countByCreatedAtGreaterThanEqualAndUserStatusNot(monthStart, RETIRED),
+                orderRepository.countByUserStatusNot(RETIRED),
+                orderRepository.countByStatusAndUserStatusNot(OrderStatus.PENDING, RETIRED),
                 processing,
-                orderRepository.countByStatus(OrderStatus.DELIVERED),
-                orderRepository.countByStatus(OrderStatus.CANCELLED),
-                userRepository.countByRole(Role.CLIENT));
+                orderRepository.countByStatusAndUserStatusNot(OrderStatus.DELIVERED, RETIRED),
+                orderRepository.countByStatusAndUserStatusNot(OrderStatus.CANCELLED, RETIRED),
+                userRepository.countByRoleAndStatusNot(Role.CLIENT, RETIRED));
     }
 
     /** Daily revenue + order count for the last {@code days} days (zeros filled in). */
@@ -107,7 +119,7 @@ public class DashboardService {
     public List<OrderSummaryResponse> recentOrders(int limit) {
         var pageable = PageRequest.of(0, Math.min(Math.max(limit, 1), 50),
                 Sort.by(Sort.Direction.DESC, "createdAt"));
-        return orderRepository.findAll(pageable).map(orderMapper::toSummary).getContent();
+        return orderRepository.findByUserStatusNot(RETIRED, pageable).map(orderMapper::toSummary).getContent();
     }
 
     /**

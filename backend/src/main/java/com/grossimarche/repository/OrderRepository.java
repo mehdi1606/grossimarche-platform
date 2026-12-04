@@ -28,6 +28,15 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
      */
     Page<Order> findByUserStatusNot(UserStatus status, Pageable pageable);
 
+    // The dashboard counts the same orders its lists show. Without these three, retiring a
+    // customer emptied the list but left their orders in every total - the admin read "5
+    // commandes" over a table of three.
+    long countByUserStatusNot(UserStatus status);
+
+    long countByStatusAndUserStatusNot(OrderStatus status, UserStatus userStatus);
+
+    long countByCreatedAtGreaterThanEqualAndUserStatusNot(Instant since, UserStatus status);
+
     Optional<Order> findByIdAndUserId(UUID id, UUID userId);
 
     Optional<Order> findByIdempotencyKey(String idempotencyKey);
@@ -55,6 +64,7 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
     /** Revenue (excluding cancelled orders) placed at or after {@code since}. */
     @Query("select coalesce(sum(o.total), 0) from Order o "
             + "where o.status <> com.grossimarche.entity.enums.OrderStatus.CANCELLED "
+            + "and o.user.status <> com.grossimarche.entity.enums.UserStatus.DELETED "
             + "and o.createdAt >= :since")
     BigDecimal revenueSince(Instant since);
 
@@ -67,6 +77,7 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
     /** Lightweight (createdAt, total) rows for building the daily sales series in one query. */
     @Query("select o.createdAt as createdAt, o.total as total from Order o "
             + "where o.status <> com.grossimarche.entity.enums.OrderStatus.CANCELLED "
+            + "and o.user.status <> com.grossimarche.entity.enums.UserStatus.DELETED "
             + "and o.createdAt >= :since")
     List<RevenueRow> revenueRowsSince(Instant since);
 
@@ -92,10 +103,12 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
      * where an order actually went. Cancelled orders are excluded - nothing was delivered.
      */
     @Query(value = """
-            select coalesce(nullif(trim(address_snapshot ->> 'city'), ''), 'Non précisée') as label,
+            select coalesce(nullif(trim(o.address_snapshot ->> 'city'), ''), 'Non précisée') as label,
                    count(*) as total
-            from orders
-            where status <> 'CANCELLED'
+            from orders o
+                     join users u on u.id = o.user_id
+            where o.status <> 'CANCELLED'
+              and u.status <> 'DELETED'
             group by 1
             order by total desc, label asc
             """, nativeQuery = true)
