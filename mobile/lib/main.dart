@@ -7,7 +7,6 @@ import 'package:intl/intl.dart';
 import 'core/currency.dart';
 import 'core/i18n/language.dart';
 import 'core/navigation.dart';
-import 'core/notifications/background_watch.dart';
 import 'core/notifications/local_notifications.dart';
 import 'core/providers.dart';
 import 'core/splash_policy.dart';
@@ -100,15 +99,6 @@ class _MarketFoodAppState extends ConsumerState<MarketFoodApp> {
       await asked.remember();
       await LocalNotifications.ask();
     }
-    await _watchIfUseful();
-  }
-
-  /// Wake the app now and then to look, but only when there is both somebody to look for and
-  /// a tray to write into. Rounds that can post nothing are battery spent on nobody.
-  Future<void> _watchIfUseful() async {
-    if (ref.read(sessionProvider).status != SessionStatus.signedIn) return;
-    if (!await LocalNotifications.isAllowed()) return;
-    await BackgroundWatch.start();
   }
 
   /// A tap on a notification: "order:<id>" or "offer:<slug>" - see Alert.payload.
@@ -204,14 +194,9 @@ class _MarketFoodAppState extends ConsumerState<MarketFoodApp> {
         // What moved while they were away. Runs after the session is set, so the provider
         // already knows whose orders to ask for.
         _lookForNews();
-        // And keep looking while the app is closed - see BackgroundWatch for what Android
-        // actually promises there.
-        _watchIfUseful();
       } else if (next.status == SessionStatus.signedOut &&
           previous?.status == SessionStatus.signedIn) {
         push.stop();
-        // Nobody to look for any more.
-        BackgroundWatch.stop();
         // A shop phone changes hands: the next person must not inherit what this one had
         // already read, nor be told about their orders.
         final left = previous?.user?.id;

@@ -99,26 +99,7 @@ void main() {
     expect(empty.offers, isEmpty);
   });
 
-  group('what reaches the notification tray', () {
-    test('the same order moving on again is a new thing to say', () {
-      const preparing = Alert(
-        kind: AlertKind.order,
-        id: 'a',
-        title: 'CMD-a',
-        status: OrderStatus.preparing,
-      );
-      const onTheWay = Alert(
-        kind: AlertKind.order,
-        id: 'a',
-        title: 'CMD-a',
-        status: OrderStatus.outForDelivery,
-      );
-      // Same alert for the card, which shows one line per order - but the tray must say it
-      // again, because "en route" is news even to somebody who was told "en préparation".
-      expect(onTheWay, preparing);
-      expect(onTheWay.announceKey, isNot(preparing.announceKey));
-    });
-
+  group('what a tapped notification points at', () {
     test('a tap comes back to the thing it was about', () {
       const order = Alert(kind: AlertKind.order, id: 'abc-123', title: 'x');
       const offer = Alert(kind: AlertKind.offer, id: 'panier-cafe', title: 'x');
@@ -139,38 +120,6 @@ void main() {
       expect(alertFromPayload('offer:a:b')?.id, 'a:b');
     });
 
-    test('the record of what was announced does not grow for ever', () {
-      final many = {for (var i = 0; i < 200; i++) 'order:$i:delivered'};
-      final kept = Seen.fromJson(
-        Seen(announced: many, seeded: true).toJson(),
-      ).announced;
-
-      expect(kept, hasLength(60));
-      // The newest are the ones worth keeping: an order already delivered cannot move again.
-      expect(kept.contains('order:199:delivered'), isTrue);
-      expect(kept.contains('order:0:delivered'), isFalse);
-    });
-
-    test('being told is not the same as having read it', () {
-      // The background round records the announcement and nothing else, so the card on the
-      // home screen is still waiting when the shop is opened.
-      const seen = Seen(orders: {'a': 'preparing'}, seeded: true);
-      final after = Seen(
-        orders: seen.orders,
-        offers: seen.offers,
-        announced: const {'order:a:delivered'},
-        seeded: true,
-      );
-
-      final news = newsFrom(
-        after,
-        orders: [_order('a', OrderStatus.delivered)],
-        offers: const [],
-      );
-      expect(news, hasLength(1), reason: 'the card still has it');
-      expect(after.announced.contains(news.single.announceKey), isTrue,
-          reason: 'the tray will not say it twice');
-    });
   });
 
   test('the same thing twice is the same alert', () {

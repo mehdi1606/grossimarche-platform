@@ -58,8 +58,6 @@ class AlertsNotifier extends Notifier<List<Alert>> {
     if (!ref.mounted) return;
 
     final seen = await _store.read(account);
-    // Left where the background round can find it - see AlertStore.rememberCurrent.
-    await _store.rememberCurrent(account);
     _orders = {for (final o in orders) o.id: o.status.name};
     _offers = {for (final o in offers) o.slug};
     final news = newsFrom(seen, orders: orders, offers: offers);
@@ -93,8 +91,6 @@ class AlertsNotifier extends Notifier<List<Alert>> {
         offers: alert.kind == AlertKind.offer
             ? {...seen.offers, alert.id}
             : seen.offers,
-        // Untouched: what the tray has already said is not undone by reading it here.
-        announced: seen.announced,
         seeded: true,
       ),
       kinds: {alert.kind},
@@ -106,14 +102,8 @@ class AlertsNotifier extends Notifier<List<Alert>> {
     if (state.isEmpty) return;
     final kinds = state.map((a) => a.kind).toSet();
     state = const [];
-    final seen = await _read();
     await _commit(
-      Seen(
-        orders: _orders,
-        offers: _offers,
-        announced: seen?.announced ?? const {},
-        seeded: true,
-      ),
+      Seen(orders: _orders, offers: _offers, seeded: true),
       kinds: kinds,
     );
   }
@@ -128,7 +118,6 @@ class AlertsNotifier extends Notifier<List<Alert>> {
         // Only the half that was read moves forward; the other half keeps waiting to be.
         orders: kind == AlertKind.order ? _orders : seen.orders,
         offers: kind == AlertKind.offer ? _offers : seen.offers,
-        announced: seen.announced,
         seeded: true,
       ),
       kinds: {kind},

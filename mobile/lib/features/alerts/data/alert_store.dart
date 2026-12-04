@@ -37,13 +37,6 @@ class Alert {
   /// Where the order now stands. Null for a basket.
   final OrderStatus? status;
 
-  /// What the tray has already been told about, so a background round that finds the same
-  /// thing again does not post it twice. The status is part of it: the same order moving on
-  /// to the next stage is a new thing to say.
-  String get announceKey => kind == AlertKind.order
-      ? 'order:$id:${status?.name}'
-      : 'offer:$id';
-
   /// What a tap on the notification hands back.
   String get payload => '${kind.name}:$id';
 
@@ -69,7 +62,6 @@ class Seen {
   const Seen({
     this.orders = const {},
     this.offers = const {},
-    this.announced = const {},
     this.seeded = false,
   });
 
@@ -79,9 +71,6 @@ class Seen {
         ) ??
         const {},
     offers: ((json['offers'] as List?) ?? const []).map((s) => '$s').toSet(),
-    announced: ((json['announced'] as List?) ?? const [])
-        .map((s) => '$s')
-        .toSet(),
     seeded: json['seeded'] as bool? ?? false,
   );
 
@@ -91,12 +80,6 @@ class Seen {
   /// The baskets that were already on the shelf then.
   final Set<String> offers;
 
-  /// What has already been put in the phone's notification tray - see [Alert.announceKey].
-  /// Separate from the two above because the tray and the screen are read at different
-  /// moments: a notification posted at seven in the morning must still be waiting on the
-  /// home screen when the shop is opened at nine.
-  final Set<String> announced;
-
   /// Whether this phone has ever recorded a look.
   ///
   /// It has not on a fresh install, and that is the one case where everything must be read as
@@ -104,21 +87,10 @@ class Seen {
   /// to open on a list of thirty-six things that are new to the app and old to them.
   final bool seeded;
 
-  /// Beyond this the list is history nobody reads, and it would grow for the life of the
-  /// install. The newest are kept: an old order cannot move again.
-  static const _keptAnnouncements = 60;
-
   Map<String, dynamic> toJson() => {
     'seeded': true,
     'orders': orders,
     'offers': offers.toList(growable: false),
-    'announced': announced
-        .toList(growable: false)
-        .reversed
-        .take(_keptAnnouncements)
-        .toList(growable: false)
-        .reversed
-        .toList(growable: false),
   };
 }
 
@@ -209,38 +181,11 @@ class AlertStore {
     }
   }
 
-  /// Who is signed in, written where a background round can read it.
-  ///
-  /// The background check has no providers and no session - it wakes in its own isolate with
-  /// nothing but the files and the stored tokens. Rather than spend a request on /me to find
-  /// out whose orders to ask for, the app leaves the answer here every time it looks.
-  Future<void> rememberCurrent(String accountId) async {
-    try {
-      await (await _currentFile()).writeAsString(accountId, flush: true);
-    } catch (_) {}
-  }
-
-  Future<String?> currentAccount() async {
-    try {
-      final file = await _currentFile();
-      if (!await file.exists()) return null;
-      final id = (await file.readAsString()).trim();
-      return id.isEmpty ? null : id;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  Future<File> _currentFile() async =>
-      File('${(await getApplicationSupportDirectory()).path}/alerts-current');
-
   /// Forget an account's record, at sign-out.
   Future<void> clear(String accountId) async {
     try {
       final file = await _file(accountId);
       if (await file.exists()) await file.delete();
-      final current = await _currentFile();
-      if (await current.exists()) await current.delete();
     } catch (_) {}
   }
 }
@@ -249,10 +194,8 @@ class AlertStore {
 Seen snapshotOf({
   required List<OrderSummary> orders,
   required List<Offer> offers,
-  Set<String> announced = const {},
 }) => Seen(
   orders: {for (final o in orders) o.id: o.status.name},
   offers: {for (final o in offers) o.slug},
-  announced: announced,
   seeded: true,
 );
