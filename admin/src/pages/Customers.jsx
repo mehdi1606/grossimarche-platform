@@ -68,7 +68,20 @@ const Customers = () => {
   // fires it immediately).
   useEffect(() => {
     const id = setTimeout(() => setQuery(search.trim()), 350);
-    // Nothing is destroyed. The account is marked DELETED on the server: it leaves this list
+    return () => clearTimeout(id);
+  }, [search]);
+
+  // Same control styling as the products list - a plain input, because the Windmill Input
+  // theme base forces h-12/px-3/bg-gray-100 and overrides any utility passed in className.
+  const controlCls =
+    "w-full h-11 rounded-lg border border-gray-200 bg-white text-sm text-gray-700 placeholder-gray-400 transition-colors hover:border-gray-300 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300 dark:placeholder-gray-500 dark:hover:border-gray-500";
+
+  const clearSearch = () => {
+    setSearch("");
+    setQuery("");
+  };
+
+  // Nothing is destroyed. The account is marked DELETED on the server: it leaves this list
   // and stops being able to sign in, while its orders and invoices stay exactly where they
   // are. Erasing the person is a different thing - loi 09-08 - and the customer asks for it
   // themselves from the app.
@@ -82,19 +95,6 @@ const Customers = () => {
     } catch (err) {
       notifyError(err?.response?.data?.message || err?.message);
     }
-  };
-
-  return () => clearTimeout(id);
-  }, [search]);
-
-  // Same control styling as the products list - a plain input, because the Windmill Input
-  // theme base forces h-12/px-3/bg-gray-100 and overrides any utility passed in className.
-  const controlCls =
-    "w-full h-11 rounded-lg border border-gray-200 bg-white text-sm text-gray-700 placeholder-gray-400 transition-colors hover:border-gray-300 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-100 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300 dark:placeholder-gray-500 dark:hover:border-gray-500";
-
-  const clearSearch = () => {
-    setSearch("");
-    setQuery("");
   };
 
   const toggleBlock = async (row) => {
