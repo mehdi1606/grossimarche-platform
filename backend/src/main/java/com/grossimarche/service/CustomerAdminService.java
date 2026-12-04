@@ -6,6 +6,7 @@ import com.grossimarche.dto.mapper.OrderMapper;
 import com.grossimarche.entity.User;
 import com.grossimarche.entity.enums.Role;
 import com.grossimarche.entity.enums.UserStatus;
+import com.grossimarche.security.SecurityUtils;
 import com.grossimarche.exception.BusinessException;
 import com.grossimarche.exception.ErrorCode;
 import com.grossimarche.exception.ResourceNotFoundException;
@@ -28,12 +29,14 @@ public class CustomerAdminService {
     private final UserRepository userRepository;
     private final OrderRepository orderRepository;
     private final OrderMapper orderMapper;
+    private final AuditService auditService;
 
     public CustomerAdminService(UserRepository userRepository, OrderRepository orderRepository,
-                                OrderMapper orderMapper) {
+                                OrderMapper orderMapper, AuditService auditService) {
         this.userRepository = userRepository;
         this.orderRepository = orderRepository;
         this.orderMapper = orderMapper;
+        this.auditService = auditService;
     }
 
     @PreAuthorize("hasAnyRole('ADMIN','STORE_MANAGER')")
@@ -92,7 +95,8 @@ public class CustomerAdminService {
             return;
         }
         user.setStatus(UserStatus.DELETED);
-        auditService.record(null, "CUSTOMER_RETIRED", "User", id.toString(), null, null, null);
+        auditService.record(SecurityUtils.currentUserId(), "CUSTOMER_RETIRED", "User",
+                id.toString(), null, null, null);
     }
 
     private User getCustomer(UUID id) {
