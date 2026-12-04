@@ -45,11 +45,15 @@ public class DeviceService {
                         existing -> {
                             existing.setUser(user);
                             existing.setPlatform(request.platform());
+                            // Re-read at every start, so switching the app to Arabic changes
+                            // the next notification rather than only the next sign-in.
+                            existing.setLanguage(request.language());
                         },
                         () -> deviceRepository.save(DeviceToken.builder()
                                 .user(user)
                                 .token(request.token())
                                 .platform(request.platform())
+                                .language(request.language())
                                 .build()));
     }
 

@@ -45,4 +45,14 @@ public class DeviceToken extends AuditableEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "platform", nullable = false, length = 16)
     private DevicePlatform platform;
+
+    /**
+     * The app language this device registered with - "fr" or "ar".
+     *
+     * Per device, not per account: the shop is bilingual and the choice is made in the app by
+     * whoever is holding the phone. Null for a row written before the column existed, and read
+     * as the shop's default rather than refused.
+     */
+    @Column(name = "language", length = 5)
+    private String language;
 }

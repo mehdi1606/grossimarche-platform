@@ -334,7 +334,18 @@ class _Summary extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               _Row(l10n.subtotal, Money.of(cart.subtotal)),
-              if (cart.discountTotal > 0)
+              // One line per offer, named, when the server says which ones fired; the plain
+              // total otherwise - a quantity-tier saving belongs to no basket in particular.
+              if (cart.bundles.isNotEmpty)
+                for (final bundle in cart.bundles)
+                  _Row(
+                    bundle.sets > 1
+                        ? '${bundle.name} x${bundle.sets}'
+                        : bundle.name,
+                    '- ${Money.of(bundle.discount)}',
+                    saving: true,
+                  )
+              else if (cart.discountTotal > 0)
                 _Row(
                   l10n.bundleDiscount,
                   '- ${Money.of(cart.discountTotal)}',

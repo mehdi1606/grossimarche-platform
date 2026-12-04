@@ -19,7 +19,7 @@ class LoggingPushSender implements PushSender {
 
     @Override
     public List<String> send(List<String> tokens, String title, String body,
-                             Map<String, String> data) {
+                             Map<String, String> data, String imageUrl) {
         if (tokens == null || tokens.isEmpty()) {
             return List.of();
         }

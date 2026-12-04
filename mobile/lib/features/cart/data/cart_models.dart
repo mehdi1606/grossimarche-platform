@@ -61,6 +61,31 @@ class CartItem {
       unitPrice != null && unitPrice! > effectiveUnitPrice + 0.001;
 }
 
+/// A basket offer the cart has earned, named.
+///
+/// The offer is never a line of the cart - its products are, each at its own price. This is
+/// the rule that fired, so the saving can be shown as "Panier Ramadan" rather than as one
+/// anonymous number a customer cannot account for.
+class AppliedBundle {
+  const AppliedBundle({
+    required this.name,
+    required this.sets,
+    required this.discount,
+  });
+
+  factory AppliedBundle.fromJson(Map<String, dynamic> json) => AppliedBundle(
+    name: json['name'] as String? ?? '',
+    sets: (json['sets'] as num?)?.toInt() ?? 1,
+    discount: (json['discount'] as num?)?.toDouble() ?? 0,
+  );
+
+  final String name;
+
+  /// How many complete sets of the offer the cart holds.
+  final int sets;
+  final double discount;
+}
+
 class Cart {
   const Cart({
     required this.items,
@@ -68,6 +93,7 @@ class Cart {
     required this.discountTotal,
     required this.deliveryFee,
     required this.total,
+    this.bundles = const [],
   });
 
   factory Cart.fromJson(Map<String, dynamic> json) => Cart(
@@ -79,6 +105,10 @@ class Cart {
     discountTotal: (json['discountTotal'] as num?)?.toDouble() ?? 0,
     deliveryFee: (json['deliveryFee'] as num?)?.toDouble() ?? 0,
     total: (json['total'] as num?)?.toDouble() ?? 0,
+    bundles: (json['bundles'] as List? ?? const [])
+        .cast<Map<String, dynamic>>()
+        .map(AppliedBundle.fromJson)
+        .toList(growable: false),
   );
 
   const Cart.empty()
@@ -86,15 +116,20 @@ class Cart {
       subtotal = 0,
       discountTotal = 0,
       deliveryFee = 0,
-      total = 0;
+      total = 0,
+      bundles = const [];
 
   final List<CartItem> items;
   final double subtotal;
 
-  /// Bundle savings, applied by the server when the cart holds every component of an offer.
+  /// Everything taken off the goods: the quantity tiers, which are already inside
+  /// [subtotal], plus the basket offers in [bundles], which are not.
   final double discountTotal;
   final double deliveryFee;
   final double total;
+
+  /// The offers the cart qualified for, named. Empty on most carts.
+  final List<AppliedBundle> bundles;
 
   bool get isEmpty => items.isEmpty;
 

@@ -307,8 +307,8 @@ public class BundleService {
         BundleResponse response = toAdminResponse(bundle);
         bundle.setAnnouncedAt(Instant.now());
         events.publishEvent(new BundleAnnouncedEvent(bundle.getId(), bundle.getName(),
-                bundle.getSlug(), response.price(), response.savings(), segments, audience,
-                announcedItems(response)));
+                bundle.getNameAr(), bundle.getSlug(), bundle.getImageUrl(), response.price(),
+                response.savings(), segments, audience, announcedItems(response)));
         return response;
     }
 

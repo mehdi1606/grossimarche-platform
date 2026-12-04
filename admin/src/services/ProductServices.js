@@ -71,6 +71,9 @@ const ProductServices = {
     adaptAdminProduct(await requests.post("/admin/products", toProductRequest(body))),
 
   // Upload a product image (multipart). The backend stores it and sets product.imageUrl.
+  /** Push this product to the phones of every trade its price grid covers. */
+  announce: async (id) => requests.post(`/admin/products/${id}/announce`, {}),
+
   uploadImage: async (id, file) => {
     const fd = new FormData();
     fd.append("file", file);

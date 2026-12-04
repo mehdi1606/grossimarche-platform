@@ -9,6 +9,7 @@ import 'core/i18n/language.dart';
 import 'core/navigation.dart';
 import 'core/notifications/local_notifications.dart';
 import 'core/providers.dart';
+import 'core/session_cache.dart';
 import 'core/splash_policy.dart';
 import 'core/theme.dart';
 import 'features/alerts/data/alert_store.dart';
@@ -140,6 +141,7 @@ class _MarketFoodAppState extends ConsumerState<MarketFoodApp> {
       return;
     }
 
+    const cache = SessionCache();
     try {
       // The /me payload is the same UserResponse the sign-in response carries.
       final response = await ref
@@ -156,13 +158,28 @@ class _MarketFoodAppState extends ConsumerState<MarketFoodApp> {
         // A staff session stored by an earlier build: end it rather than open the shop on an
         // account that has no trade and no prices.
         await ref.read(authRepositoryProvider).signOut();
+        await cache.forget();
+        settle(const Session.none());
+        return;
+      }
+      if (response.statusCode == 401) {
+        // The interceptor has already tried to refresh and been refused: this session is
+        // genuinely over, and the tokens are already gone with it.
+        await cache.forget();
+        settle(const Session.none());
+        return;
       }
     } catch (_) {
-      // Fall through: a phone with no signal at launch lands on the sign-in screen rather
-      // than on a catalogue it cannot load. Lot 2 brings the cached catalogue that makes an
-      // offline launch worth something, and this is where that decision will be revisited.
+      // A transport failure: no route, a dead host, a timeout. It says nothing at all about
+      // whether the session is still good - see SessionCache.
     }
-    settle(const Session.none());
+
+    // The shop did not answer. That is not the same as "you are signed out", and treating it
+    // as one is what put a customer on the sign-in screen every time Android killed the app
+    // on a bad connection. Open on the last confirmed account instead; the first request that
+    // gets through will clear it if the session really is over.
+    final remembered = await cache.read();
+    settle(remembered == null ? const Session.none() : Session.of(remembered));
   }
 
   @override
@@ -185,18 +202,34 @@ class _MarketFoodAppState extends ConsumerState<MarketFoodApp> {
       // always still loading - and a provider must not be written to while building.
     });
 
+    // A notification is written on the server, so switching the app to Arabic has to reach
+    // it: the language is kept beside this device's token.
+    ref.listen<Locale>(languageProvider, (previous, next) {
+      if (previous?.languageCode != next.languageCode) {
+        ref.read(pushServiceProvider).languageChanged();
+      }
+    });
+
     // Push follows the session: on at sign-in, off - and the device forgotten - at sign-out.
     ref.listen<Session>(sessionProvider, (previous, next) {
       final push = ref.read(pushServiceProvider);
       if (next.status == SessionStatus.signedIn &&
           previous?.status != SessionStatus.signedIn) {
-        push.start(onOpenOrder: openOrder, onOpenOffer: openOffer);
+        push.start(
+          onOpenOrder: openOrder,
+          onOpenOffer: openOffer,
+          onOpenProduct: openProduct,
+        );
+        // What the shop last confirmed, for a launch that cannot reach it.
+        final user = next.user;
+        if (user != null) const SessionCache().remember(user);
         // What moved while they were away. Runs after the session is set, so the provider
         // already knows whose orders to ask for.
         _lookForNews();
       } else if (next.status == SessionStatus.signedOut &&
           previous?.status == SessionStatus.signedIn) {
         push.stop();
+        const SessionCache().forget();
         // A shop phone changes hands: the next person must not inherit what this one had
         // already read, nor be told about their orders.
         final left = previous?.user?.id;

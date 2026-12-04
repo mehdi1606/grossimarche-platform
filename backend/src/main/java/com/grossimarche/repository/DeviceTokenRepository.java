@@ -16,15 +16,26 @@ public interface DeviceTokenRepository extends JpaRepository<DeviceToken, UUID> 
     void deleteByToken(String token);
 
     /**
+     * A device to write to: where to send, and which language to send in.
+     *
+     * The language travels with the token because the message is composed before it is sent,
+     * and one customer's two phones may want two different languages.
+     */
+    interface Addressee {
+        String getToken();
+
+        /** "fr", "ar", or null for a device registered before the app sent one. */
+        String getLanguage();
+    }
+
+    /**
      * Every device of a set of customers, in one query - what an announcement needs, where
      * asking per customer would be one round trip a recipient.
      */
-    @Query("select d.token from DeviceToken d where d.user.id in :userIds")
-    List<String> findTokensByUserIds(Collection<UUID> userIds);
+    List<Addressee> findAllByUserIdIn(Collection<UUID> userIds);
 
     /** The devices of one customer: an order of theirs moved, nobody else is told. */
-    @Query("select d.token from DeviceToken d where d.user.id = :userId")
-    List<String> findTokensByUserId(UUID userId);
+    List<Addressee> findAllByUserId(UUID userId);
 
     /** Drops tokens Firebase has refused as unregistered. */
     void deleteByTokenIn(Collection<String> tokens);

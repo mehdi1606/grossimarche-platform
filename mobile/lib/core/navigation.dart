@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../features/catalogue/ui/product_screen.dart';
 import '../features/offers/ui/offer_screen.dart';
 import '../features/orders/ui/order_detail_screen.dart';
 
@@ -44,5 +45,12 @@ void openOrder(String orderId) {
 void openOffer(String slug) {
   navigatorKey.currentState?.push(
     MaterialPageRoute(builder: (_) => OfferScreen(slug: slug)),
+  );
+}
+
+/// Open a product - where a "new product" notification lands, carrying its slug.
+void openProduct(String slug) {
+  navigatorKey.currentState?.push(
+    MaterialPageRoute(builder: (_) => ProductScreen(idOrSlug: slug)),
   );
 }

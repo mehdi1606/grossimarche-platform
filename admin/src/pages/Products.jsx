@@ -11,6 +11,7 @@ import {
   TableRow,
 } from "@windmill/react-ui";
 import {
+  FiBell,
   FiBox,
   FiDollarSign,
   FiEdit,
@@ -89,6 +90,7 @@ const Products = () => {
   const [imageFile, setImageFile] = useState(null);
   const [saving, setSaving] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [announceTarget, setAnnounceTarget] = useState(null);
   const [priceTarget, setPriceTarget] = useState(null);
   const [clientTypes, setClientTypes] = useState([]);
   // The product's full grid as loaded, so saving a base price does not silently wipe the
@@ -289,6 +291,19 @@ const Products = () => {
     }
   };
 
+  // Announcing is never automatic and never part of saving: it interrupts every customer the
+  // price grid covers, and that is a decision, not a side effect of editing a price.
+  const confirmAnnounce = async () => {
+    const target = announceTarget;
+    setAnnounceTarget(null);
+    try {
+      await ProductServices.announce(target.id);
+      notifySuccess("Le produit a été envoyé aux clients concernés.");
+    } catch (err) {
+      notifyError(err?.response?.data?.message || err?.message);
+    }
+  };
+
   const confirmDelete = async () => {
     try {
       await ProductServices.deleteProduct(deleteTarget._id);
@@ -448,6 +463,13 @@ const Products = () => {
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-3 text-gray-400">
+                      <button
+                        className="transition hover:text-emerald-600"
+                        onClick={() => setAnnounceTarget(row)}
+                        title="Annoncer aux clients"
+                      >
+                        <FiBell />
+                      </button>
                       <button
                         className="transition hover:text-emerald-600"
                         onClick={() => setPriceTarget(row)}
@@ -759,6 +781,33 @@ const Products = () => {
         currency={currency}
         onSaved={load}
       />
+
+      {/* Announce confirm */}
+      <Modal
+        isOpen={!!announceTarget}
+        onClose={() => setAnnounceTarget(null)}
+        title="Annoncer le produit"
+        icon={FiBell}
+        footer={
+          <>
+            <Button layout="outline" onClick={() => setAnnounceTarget(null)}>
+              Annuler
+            </Button>
+            <Button onClick={confirmAnnounce}>Annoncer</Button>
+          </>
+        }
+      >
+        <div className="space-y-3 text-sm text-gray-600 dark:text-gray-300">
+          <p>
+            Envoyer une notification pour{" "}
+            <span className="font-semibold">{announceTarget?.title?.en}</span> ?
+          </p>
+          <p className="text-gray-500 dark:text-gray-400">
+            Chaque type de client reçoit son propre prix et son propre tarif dégressif. Les
+            clients dont le type n'a pas de prix pour ce produit ne sont pas prévenus.
+          </p>
+        </div>
+      </Modal>
 
       {/* Delete confirm */}
       <Modal

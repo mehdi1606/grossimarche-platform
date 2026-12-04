@@ -90,7 +90,7 @@ class FirebasePushSender implements PushSender {
 
     @Override
     public List<String> send(List<String> tokens, String title, String body,
-                             Map<String, String> data) {
+                             Map<String, String> data, String imageUrl) {
         if (messaging == null || tokens == null || tokens.isEmpty()) {
             if (messaging == null && tokens != null && !tokens.isEmpty()) {
                 log.warn("Push '{}' not sent to {} device(s): Firebase is not connected.",
@@ -103,7 +103,7 @@ class FirebasePushSender implements PushSender {
         int sent = 0;
         for (int from = 0; from < tokens.size(); from += BATCH_LIMIT) {
             List<String> slice = tokens.subList(from, Math.min(from + BATCH_LIMIT, tokens.size()));
-            sent += deliver(slice, title, body, data, dead);
+            sent += deliver(slice, title, body, data, imageUrl, dead);
         }
         log.info("Push '{}' delivered to {}/{} device(s), {} stale token(s) dropped.",
                 title, sent, tokens.size(), dead.size());
@@ -111,10 +111,17 @@ class FirebasePushSender implements PushSender {
     }
 
     private int deliver(List<String> slice, String title, String body,
-                        Map<String, String> data, List<String> dead) {
+                        Map<String, String> data, String imageUrl, List<String> dead) {
+        Notification.Builder notification = Notification.builder().setTitle(title).setBody(body);
+        // Android downloads it and draws the picture itself. Nothing in the app runs for this,
+        // which is what makes it work with the app closed - and why the URL has to be absolute
+        // and public: Firebase fetches it from the phone, not from here.
+        if (imageUrl != null && !imageUrl.isBlank()) {
+            notification.setImage(imageUrl);
+        }
         MulticastMessage message = MulticastMessage.builder()
                 .addAllTokens(slice)
-                .setNotification(Notification.builder().setTitle(title).setBody(body).build())
+                .setNotification(notification.build())
                 .putAllData(data == null ? Map.of() : data)
                 // High priority so a phone asleep in a pocket still rings: an order moving is
                 // worth waking for, and Android holds normal-priority messages back.

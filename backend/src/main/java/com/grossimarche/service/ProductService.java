@@ -38,6 +38,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -518,4 +519,53 @@ public class ProductService {
         return value.trim();
     }
 
+    /**
+     * Send a product to the customers who can buy it. Never automatic, as announcing a bundle
+     * is not: a shop decides when a product is worth interrupting someone for.
+     *
+     * One message per trade, because the grid gives each trade its own price and its own
+     * quantity rungs. Telling a café what a grocer pays would be worse than saying nothing.
+     */
+    @PreAuthorize("hasAnyRole('ADMIN','STORE_MANAGER')")
+    @Transactional
+    public void announce(UUID id) {
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Produit", id));
+        if (!product.isActive()) {
+            throw new BusinessException(ErrorCode.VALIDATION_FAILED,
+                    "Ce produit n'est pas actif : activez-le avant de l'annoncer.");
+        }
+
+        List<ProductTypePrice> grid =
+                typePriceRepository.findByProductIdOrderByClientTypeIdAscMinQuantityAsc(id);
+        if (grid.isEmpty()) {
+            // Nobody can buy it, so there is nobody to tell.
+            throw new BusinessException(ErrorCode.VALIDATION_FAILED,
+                    "Ce produit n'a aucun prix : complétez la grille tarifaire avant de "
+                            + "l'annoncer.");
+        }
+
+        Map<UUID, List<ProductTypePrice>> byType = grid.stream()
+                .collect(Collectors.groupingBy(row -> row.getClientType().getId(),
+                        LinkedHashMap::new, Collectors.toList()));
+
+        List<ProductAnnouncedEvent.Segment> segments = new ArrayList<>();
+        byType.forEach((clientTypeId, rows) -> {
+            // Ordered by minQuantity, so the first rung is what a single unit costs and the
+            // last is the deepest discount the grid offers.
+            ProductTypePrice entry = rows.get(0);
+            ProductTypePrice best = rows.get(rows.size() - 1);
+            segments.add(new ProductAnnouncedEvent.Segment(clientTypeId, entry.getUnitPrice(),
+                    best.getMinQuantity(), best.getUnitPrice()));
+        });
+
+        String audience = grid.stream()
+                .map(row -> row.getClientType().getName())
+                .distinct()
+                .collect(Collectors.joining(", "));
+
+        events.publishEvent(new ProductAnnouncedEvent(product.getId(), product.getName(),
+                product.getNameAr(), product.getSlug(), product.getImageUrl(),
+                product.getUnit(), segments, audience));
+    }
 }

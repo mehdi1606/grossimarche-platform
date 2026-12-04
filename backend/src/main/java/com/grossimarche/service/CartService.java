@@ -1,5 +1,6 @@
 package com.grossimarche.service;
 
+import com.grossimarche.dto.cart.AppliedBundleResponse;
 import com.grossimarche.dto.cart.CartItemResponse;
 import com.grossimarche.dto.cart.CartResponse;
 import com.grossimarche.dto.cart.GuestCartItem;
@@ -36,12 +37,14 @@ public class CartService {
     private final SegmentPricingService segmentPricing;
     private final PricingService pricingService;
     private final UserRepository userRepository;
+    private final BundleService bundleService;
     private final PublicMedia media;
 
     public CartService(CartRepository cartRepository, CartItemRepository cartItemRepository,
                        ProductRepository productRepository,
                        SegmentPricingService segmentPricing,
                        PricingService pricingService, UserRepository userRepository,
+                       BundleService bundleService,
                        PublicMedia media) {
         this.cartRepository = cartRepository;
         this.cartItemRepository = cartItemRepository;
@@ -49,6 +52,7 @@ public class CartService {
         this.segmentPricing = segmentPricing;
         this.pricingService = pricingService;
         this.userRepository = userRepository;
+        this.bundleService = bundleService;
         this.media = media;
     }
 
@@ -143,6 +147,7 @@ public class CartService {
                         new ResourceNotFoundException("Client", userId)));
         List<CartItemResponse> lines = new ArrayList<>();
         List<PricingService.LinePricing> pricingLines = new ArrayList<>();
+        List<BundleService.CartLine> bundleLines = new ArrayList<>();
         for (CartItem item : items) {
             Product product = item.getProduct();
             SegmentPricingService.LinePrice priced =
@@ -156,9 +161,28 @@ public class CartService {
                     pricingService.money(base), effective,
                     lineTotal, product.getStockQuantity(), false, stockIssue));
             pricingLines.add(new PricingService.LinePricing(base, effective, item.getQuantity()));
+            bundleLines.add(new BundleService.CartLine(
+                    product.getId(), item.getQuantity(), effective));
         }
         PricingService.Totals totals = pricingService.computeTotals(pricingLines);
-        return new CartResponse(lines, totals.subtotal(), totals.discountTotal(),
-                totals.deliveryFee(), totals.total());
+
+        // Basket offers, by the same rule and from the same prices checkout uses. They were
+        // missing here while checkout had them, so a cart that read 394 DH was billed 303 DH -
+        // the customer was quoted more than they would pay, which is the version of that bug
+        // that costs orders rather than money. Delivery stays on the original subtotal, as it
+        // does at checkout: the offer reduces goods, not carriage.
+        BundleService.BundleDiscount bundles = bundleService.computeDiscount(bundleLines);
+        BigDecimal goods = totals.subtotal().subtract(bundles.total());
+        if (goods.signum() < 0) {
+            goods = BigDecimal.ZERO;
+        }
+        return new CartResponse(lines, totals.subtotal(),
+                totals.discountTotal().add(bundles.total()),
+                totals.deliveryFee(),
+                pricingService.money(goods.add(totals.deliveryFee())),
+                bundles.applied().stream()
+                        .map(b -> new AppliedBundleResponse(b.bundleId(), b.name(), b.sets(),
+                                pricingService.money(b.discount())))
+                        .toList());
     }
 }

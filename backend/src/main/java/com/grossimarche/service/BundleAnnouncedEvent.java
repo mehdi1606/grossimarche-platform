@@ -17,7 +17,11 @@ import java.util.UUID;
 public record BundleAnnouncedEvent(
         UUID bundleId,
         String name,
+        /** The Arabic name the shop wrote, or null. A phone set to Arabic is told this one. */
+        String nameAr,
         String slug,
+        /** The basket's own photo, as stored. Resolved to an absolute URL before it is sent. */
+        String imageUrl,
         BigDecimal price,
         BigDecimal savings,
         List<UUID> clientTypeIds,

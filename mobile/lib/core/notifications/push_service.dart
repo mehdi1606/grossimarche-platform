@@ -6,6 +6,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 
 import '../api/api_client.dart';
+import '../i18n/language.dart';
 import 'local_notifications.dart';
 
 /// Push notifications, as the rest of the app sees them.
@@ -17,16 +18,25 @@ import 'local_notifications.dart';
 abstract class PushService {
   /// Start once somebody is signed in: ask permission, register this device, route taps.
   ///
-  /// The server sends `{type: order, orderId}` when an order moves and `{type: offer, slug}`
-  /// when a basket is announced; each maps to one of these callbacks.
+  /// The server sends `{type: order, orderId}` when an order moves, `{type: offer, slug}`
+  /// when a basket is announced and `{type: product, slug}` when a product is; each maps to
+  /// one of these callbacks.
   Future<void> start({
     required void Function(String orderId) onOpenOrder,
     required void Function(String slug) onOpenOffer,
+    required void Function(String slug) onOpenProduct,
   });
 
   /// Stop at sign-out, and tell the server to forget this device - a shop phone changes
   /// hands, and the previous account must stop receiving the next one's orders.
   Future<void> stop();
+
+  /// The customer has switched the app between French and Arabic.
+  ///
+  /// The text of a notification is written on the server, so the server has to be told: it
+  /// keeps the language beside the token. Without this, switching to Arabic would be obeyed
+  /// by every screen and ignored by every notification until the next start.
+  Future<void> languageChanged();
 }
 
 /// What runs until Firebase is configured: nothing is registered, nothing arrives.
@@ -40,6 +50,7 @@ class DisabledPushService implements PushService {
   Future<void> start({
     required void Function(String orderId) onOpenOrder,
     required void Function(String slug) onOpenOffer,
+    required void Function(String slug) onOpenProduct,
   }) async {
     if (!_announced) {
       _announced = true;
@@ -52,6 +63,9 @@ class DisabledPushService implements PushService {
 
   @override
   Future<void> stop() async {}
+
+  @override
+  Future<void> languageChanged() async {}
 }
 
 /// Tells the server which device to notify. Ready for the Firebase implementation to use.
@@ -64,11 +78,14 @@ class DeviceRegistry {
 
   /// Called at every start, not once: the token rotates on its own after a reinstall or a
   /// restored backup, and a device that stops re-registering simply stops hearing anything.
-  Future<void> register(String token) async {
+  ///
+  /// [language] is what the server writes to this phone in. Per device, not per account: the
+  /// same customer may read Arabic on their own phone and French on the shop's tablet.
+  Future<void> register(String token, {String? language}) async {
     try {
       await _api.dio.post<void>(
         '/me/devices',
-        data: {'token': token, 'platform': _platform},
+        data: {'token': token, 'platform': _platform, 'language': language},
       );
     } catch (_) {
       // A failed registration costs this session's notifications, never the session itself.
@@ -119,6 +136,7 @@ class FirebasePushService implements PushService {
   Future<void> start({
     required void Function(String orderId) onOpenOrder,
     required void Function(String slug) onOpenOffer,
+    required void Function(String slug) onOpenProduct,
   }) async {
     void route(RemoteMessage? message) {
       final data = message?.data;
@@ -130,6 +148,8 @@ class FirebasePushService implements PushService {
           onOpenOrder(id);
         case 'offer' when slug is String && slug.isNotEmpty:
           onOpenOffer(slug);
+        case 'product' when slug is String && slug.isNotEmpty:
+          onOpenProduct(slug);
       }
     }
 
@@ -145,13 +165,12 @@ class FirebasePushService implements PushService {
       // Re-registered at every start rather than once: the token rotates on its own after a
       // reinstall or a restored backup, and a device that stops re-registering goes quiet.
       _token = await messaging.getToken();
-      final token = _token;
-      if (token != null) await _devices.register(token);
+      await _announceDevice();
 
       _listening.add(
         messaging.onTokenRefresh.listen((fresh) {
           _token = fresh;
-          _devices.register(fresh);
+          _announceDevice();
         }),
       );
 
@@ -170,6 +189,18 @@ class FirebasePushService implements PushService {
       // disappears looking for the wrong bug.
       debugPrint('[push] Firebase unavailable; notifications are off: $e');
     }
+  }
+
+  @override
+  Future<void> languageChanged() => _announceDevice();
+
+  /// Tell the server where to write and in which language. Both travel together because the
+  /// server keeps them on the same row.
+  Future<void> _announceDevice() async {
+    final token = _token;
+    if (token == null) return;
+    final language = await LanguageStore().initial();
+    await _devices.register(token, language: language.languageCode);
   }
 
   /// Draw a message that arrived while the app was on screen.

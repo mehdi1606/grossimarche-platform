@@ -105,6 +105,16 @@ public class AdminProductController {
         return productService.listTiers(id);
     }
 
+    /**
+     * Send this product to the customers who can buy it. Separate from saving, and never
+     * automatic - the same rule as announcing a bundle.
+     */
+    @PostMapping("/{id}/announce")
+    public ResponseEntity<Void> announce(@PathVariable UUID id) {
+        productService.announce(id);
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/{id}/tiers")
     @ResponseStatus(HttpStatus.CREATED)
     public PriceTierResponse addTier(@PathVariable UUID id, @Valid @RequestBody PriceTierRequest body) {
