@@ -18,11 +18,14 @@ import com.grossimarche.entity.ProductPriceTier;
 import com.grossimarche.entity.ProductTypePrice;
 import com.grossimarche.exception.BusinessException;
 import com.grossimarche.exception.ConflictException;
+import org.springframework.dao.DataIntegrityViolationException;
 import com.grossimarche.exception.ErrorCode;
 import com.grossimarche.exception.ResourceNotFoundException;
 import com.grossimarche.repository.ProductAttributeRepository;
 import com.grossimarche.repository.ProductPriceTierRepository;
 import com.grossimarche.repository.ProductTypePriceRepository;
+import com.grossimarche.repository.CartItemRepository;
+import com.grossimarche.repository.OrderItemRepository;
 import com.grossimarche.repository.ProductRepository;
 import com.grossimarche.repository.ProductReviewRepository;
 import com.grossimarche.repository.spec.ProductSpecifications;
@@ -62,6 +65,8 @@ public class ProductService {
     private static final int LOW_STOCK_THRESHOLD = 10;
 
     private final ProductRepository productRepository;
+    private final OrderItemRepository orderItemRepository;
+    private final CartItemRepository cartItemRepository;
     private final ProductPriceTierRepository priceTierRepository;
     private final ProductAttributeRepository attributeRepository;
     private final ProductReviewRepository reviewRepository;
@@ -88,8 +93,12 @@ public class ProductService {
                           ProductTypePriceRepository typePriceRepository,
                           PricingService pricingService,
                           CatalogueTranslator catalogueTranslator,
-                          com.grossimarche.integration.storage.PublicMedia media) {
+                          com.grossimarche.integration.storage.PublicMedia media,
+                          OrderItemRepository orderItemRepository,
+                          CartItemRepository cartItemRepository) {
         this.media = media;
+        this.orderItemRepository = orderItemRepository;
+        this.cartItemRepository = cartItemRepository;
         this.productRepository = productRepository;
         this.priceTierRepository = priceTierRepository;
         this.attributeRepository = attributeRepository;
@@ -312,6 +321,47 @@ public class ProductService {
     public void deactivate(UUID id) {
         Product product = getById(id);
         product.setActive(false);
+    }
+
+    /**
+     * Remove a product for good.
+     *
+     * Hiding it is the other action, and it is the one that fits almost every case: a product
+     * that has ever been sold cannot be deleted, because {@code order_items} holds what was
+     * bought at the price agreed on the day, and that record outlives the shelf.
+     *
+     * Baskets are different and are cleared on the way through: a cart line is an intention,
+     * not a record, and a product leaving the shop should leave those baskets with it.
+     *
+     * Anything else still holding the product - an offer, above all - is left to the database
+     * to refuse, and the refusal is translated here. Enumerating every table would be a list
+     * that goes stale the first time somebody adds a column.
+     */
+    @PreAuthorize("hasAnyRole('ADMIN','STORE_MANAGER')")
+    @CacheEvict(value = CacheConfig.PRODUCT_DETAIL, allEntries = true)
+    @Transactional
+    public void delete(UUID id) {
+        Product product = getById(id);
+
+        long sold = orderItemRepository.countByProductId(id);
+        if (sold > 0) {
+            throw new ConflictException(ErrorCode.RESOURCE_IN_USE,
+                    "Ce produit figure dans " + sold + " ligne" + (sold > 1 ? "s" : "")
+                            + " de commande et ne peut pas être supprimé. Masquez-le pour le "
+                            + "retirer de la boutique en gardant l'historique.");
+        }
+
+        cartItemRepository.deleteByProductId(id);
+        try {
+            productRepository.delete(product);
+            productRepository.flush();
+        } catch (DataIntegrityViolationException e) {
+            // An offer still holds it (bundle_items is ON DELETE RESTRICT), or something added
+            // since. The shopkeeper gets a sentence, not a stack trace.
+            throw new ConflictException(ErrorCode.RESOURCE_IN_USE,
+                    "Ce produit est utilisé ailleurs - un panier d'offres, par exemple - et ne "
+                            + "peut pas être supprimé. Retirez-l'en d'abord, ou masquez-le.");
+        }
     }
 
     @PreAuthorize("hasAnyRole('ADMIN','STORE_MANAGER')")

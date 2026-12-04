@@ -71,6 +71,30 @@ public class CustomerAdminService {
         return get(id);
     }
 
+    /**
+     * Retire a customer from the back office.
+     *
+     * Nothing is destroyed. The row stays, the orders stay, the invoices stay - only the
+     * account is marked DELETED, which takes it out of this list and refuses it at sign-in
+     * with the same "e-mail ou mot de passe incorrect" any wrong password gets, so nobody can
+     * probe which accounts were retired.
+     *
+     * This is not the right to erasure of loi 09-08: that one anonymises the person and is
+     * exercised by the customer themselves (see ProfileService.deleteMe). This is the shop
+     * tidying its own list - a duplicate account, a business that closed - and it is
+     * reversible for as long as the row is there.
+     */
+    @PreAuthorize("hasAnyRole('ADMIN','STORE_MANAGER')")
+    @Transactional
+    public void softDelete(UUID id) {
+        User user = getCustomer(id);
+        if (user.getStatus() == UserStatus.DELETED) {
+            return;
+        }
+        user.setStatus(UserStatus.DELETED);
+        auditService.record(null, "CUSTOMER_RETIRED", "User", id.toString(), null, null, null);
+    }
+
     private User getCustomer(UUID id) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Client", id));

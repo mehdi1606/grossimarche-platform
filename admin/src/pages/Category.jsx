@@ -147,6 +147,18 @@ const Category = () => {
     }
   };
 
+  const hideInstead = async () => {
+    const target = deleteTarget;
+    setDeleteTarget(null);
+    try {
+      await CategoryServices.updateStatus(target._id, { status: "hide" });
+      notifySuccess("Catégorie masquée de la boutique.");
+      await load();
+    } catch (err) {
+      notifyError(err?.response?.data?.message || err?.message);
+    }
+  };
+
   const confirmDelete = async () => {
     try {
       await CategoryServices.deleteCategory(deleteTarget._id);
@@ -481,15 +493,18 @@ const Category = () => {
       <Modal
         isOpen={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
-        title="Supprimer la catégorie"
+        title="Retirer la catégorie"
         icon={FiTrash2}
         footer={
           <>
             <Button layout="outline" onClick={() => setDeleteTarget(null)}>
               Annuler
             </Button>
+            <Button layout="outline" onClick={hideInstead}>
+              Masquer
+            </Button>
             <Button className="!bg-red-500 hover:!bg-red-600" onClick={confirmDelete}>
-              Supprimer
+              Supprimer définitivement
             </Button>
           </>
         }

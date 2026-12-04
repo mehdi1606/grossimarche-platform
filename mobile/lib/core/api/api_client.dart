@@ -102,7 +102,7 @@ class ApiClient {
   }
 
   Future<void> _refreshOnUnauthorised(
-    Response response,
+    Response<dynamic> response,
     ResponseInterceptorHandler handler,
   ) async {
     // Whatever it says, it said it: the shop is there.

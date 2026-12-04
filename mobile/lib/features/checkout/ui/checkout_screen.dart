@@ -180,9 +180,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                 if (list.isEmpty) {
                   return _NoAddress(
                     onAdd: () async {
-                      if (await AddressFormSheet.show(context) == true) {
-                        setState(() => _addressId = null);
-                      }
+                      final added = await AddressFormSheet.show(context);
+                      // The sheet outlives this screen if the session ends while it is open -
+                      // signing out pops everything back to the first route.
+                      if (!mounted || added != true) return;
+                      setState(() => _addressId = null);
                     },
                   );
                 }

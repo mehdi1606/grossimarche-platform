@@ -88,9 +88,13 @@ public class AdminProductController {
         return productService.update(id, body);
     }
 
+    /**
+     * Remove the product for good. Hiding it is the status toggle, not this - see
+     * ProductService.delete for what stands in the way of a real delete.
+     */
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deactivate(@PathVariable UUID id) {
-        productService.deactivate(id);
+    public ResponseEntity<Void> delete(@PathVariable UUID id) {
+        productService.delete(id);
         return ResponseEntity.noContent().build();
     }
 

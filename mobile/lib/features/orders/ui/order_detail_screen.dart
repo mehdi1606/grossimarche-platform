@@ -122,7 +122,9 @@ class _BodyState extends ConsumerState<_Body> {
         ],
       ),
     );
-    if (confirmed != true) return;
+    // Not just the answer: the screen itself may be gone. An expired session pops every
+    // route back to the first one, and this dialog is one of the things it pops.
+    if (confirmed != true || !mounted) return;
 
     setState(() => _cancelling = true);
     try {

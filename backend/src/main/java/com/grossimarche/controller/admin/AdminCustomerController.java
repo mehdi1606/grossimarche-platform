@@ -8,6 +8,8 @@ import com.grossimarche.service.CustomerAdminService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -41,6 +43,16 @@ public class AdminCustomerController {
     @GetMapping("/{id}")
     public CustomerDetailResponse detail(@PathVariable UUID id) {
         return customerAdminService.get(id);
+    }
+
+    /**
+     * Take a customer off the list. Their orders and invoices are untouched - see
+     * CustomerAdminService.softDelete.
+     */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable UUID id) {
+        customerAdminService.softDelete(id);
+        return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/{id}/status")

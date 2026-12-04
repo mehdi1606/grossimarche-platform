@@ -93,7 +93,8 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     // the page instead of one lazy select per customer. An @EntityGraph rather than a fetch
     // join because this query is paginated, and a fetch join would need its own count query.
     @EntityGraph(attributePaths = "clientType")
-    @Query("select u from User u where u.role = :role and ("
+    @Query("select u from User u where u.role = :role "
+            + "and u.status <> com.grossimarche.entity.enums.UserStatus.DELETED and ("
             + ":q = '' or lower(u.fullName) like lower(concat('%', :q, '%')) "
             + "or u.phone like concat('%', :q, '%') "
             + "or lower(u.email) like lower(concat('%', :q, '%')))")

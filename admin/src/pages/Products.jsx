@@ -304,13 +304,29 @@ const Products = () => {
     }
   };
 
-  const confirmDelete = async () => {
+  // Two ways out of the list, and they are not the same thing. Hiding keeps everything and
+  // is reversible; deleting is final and the server refuses it for anything ever sold.
+  const hideInstead = async () => {
+    const target = deleteTarget;
+    setDeleteTarget(null);
     try {
-      await ProductServices.deleteProduct(deleteTarget._id);
-      notifySuccess("Produit désactivé.");
+      await ProductServices.updateStatus(target._id, { status: "hide" });
+      notifySuccess("Produit masqué de la boutique.");
+      await load();
+    } catch (err) {
+      notifyError(err?.response?.data?.message || err?.message);
+    }
+  };
+
+  const confirmDelete = async () => {
+    const target = deleteTarget;
+    try {
+      await ProductServices.deleteProduct(target._id);
+      notifySuccess("Produit supprimé.");
       setDeleteTarget(null);
       await load();
     } catch (err) {
+      // The server says why - a product in an order or in an offer cannot go.
       notifyError(err?.response?.data?.message || err?.message);
     }
   };
@@ -813,23 +829,36 @@ const Products = () => {
       <Modal
         isOpen={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
-        title="Supprimer le produit"
+        title="Retirer le produit"
         icon={FiTrash2}
         footer={
           <>
             <Button layout="outline" onClick={() => setDeleteTarget(null)}>
               Annuler
             </Button>
+            <Button layout="outline" onClick={hideInstead}>
+              Masquer
+            </Button>
             <Button className="!bg-red-500 hover:!bg-red-600" onClick={confirmDelete}>
-              Supprimer
+              Supprimer définitivement
             </Button>
           </>
         }
       >
-        <p className="text-sm text-gray-600 dark:text-gray-300">
-          Supprimer <span className="font-semibold">{deleteTarget?.title?.en}</span> ? Le produit
-          ne sera plus visible en boutique.
-        </p>
+        <div className="space-y-3 text-sm text-gray-600 dark:text-gray-300">
+          <p>
+            Que faire de <span className="font-semibold">{deleteTarget?.title?.en}</span> ?
+          </p>
+          <p>
+            <span className="font-medium">Masquer</span> le retire de la boutique et garde tout :
+            l'historique, les prix, les commandes. Réversible en un clic.
+          </p>
+          <p className="rounded-lg bg-amber-50 p-3 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
+            <span className="font-medium">Supprimer définitivement</span> l'efface de la base.
+            Irréversible. Un produit déjà vendu ne peut pas être supprimé : sa ligne de commande
+            est la trace de ce qui a été acheté, et elle doit rester.
+          </p>
+        </div>
       </Modal>
     </>
   );

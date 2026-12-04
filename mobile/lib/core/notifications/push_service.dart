@@ -36,7 +36,12 @@ abstract class PushService {
   /// The text of a notification is written on the server, so the server has to be told: it
   /// keeps the language beside the token. Without this, switching to Arabic would be obeyed
   /// by every screen and ignored by every notification until the next start.
-  Future<void> languageChanged();
+  ///
+  /// [language] is passed in rather than read back from the store on purpose. The store is
+  /// written *after* the new language is published to the app, so a listener that re-read it
+  /// would register the language the customer just left - which is exactly the bug this
+  /// parameter exists to prevent.
+  Future<void> languageChanged(String language);
 }
 
 /// What runs until Firebase is configured: nothing is registered, nothing arrives.
@@ -65,7 +70,7 @@ class DisabledPushService implements PushService {
   Future<void> stop() async {}
 
   @override
-  Future<void> languageChanged() async {}
+  Future<void> languageChanged(String language) async {}
 }
 
 /// Tells the server which device to notify. Ready for the Firebase implementation to use.
@@ -192,15 +197,18 @@ class FirebasePushService implements PushService {
   }
 
   @override
-  Future<void> languageChanged() => _announceDevice();
+  Future<void> languageChanged(String language) => _announceDevice(language);
 
   /// Tell the server where to write and in which language. Both travel together because the
   /// server keeps them on the same row.
-  Future<void> _announceDevice() async {
+  ///
+  /// At start-up there is nobody to ask, so the stored choice is read - by then it is the one
+  /// the app is already painting. On a switch the new code is handed in; see [languageChanged].
+  Future<void> _announceDevice([String? language]) async {
     final token = _token;
     if (token == null) return;
-    final language = await LanguageStore().initial();
-    await _devices.register(token, language: language.languageCode);
+    final code = language ?? (await LanguageStore().initial()).languageCode;
+    await _devices.register(token, language: code);
   }
 
   /// Draw a message that arrived while the app was on screen.

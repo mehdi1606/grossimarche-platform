@@ -26,8 +26,23 @@ linter:
   # `// ignore_for_file: name_of_lint` syntax on the line or in the file
   # producing the lint.
   rules:
-    # avoid_print: false  # Uncomment to disable the `avoid_print` rule
-    # prefer_single_quotes: true  # Uncomment to enable the `prefer_single_quotes` rule
+    # Correctness rules beyond the Flutter defaults. Every one of them reports nothing today:
+    # they were switched on after a full pass over the app found no violations, so they cost
+    # nothing now and are there to catch the next mistake rather than to clean up an old one.
+    #
+    # Deliberately not here: discarded_futures and strict-inference. The app fires a lot of
+    # futures from synchronous callbacks on purpose - a tab change marking alerts read, a
+    # session listener registering a device - and every one of those methods catches its own
+    # errors. Turning the rule on would report about thirty intentional lines and bury a real
+    # one on the thirty-first.
+    - avoid_dynamic_calls          # a dynamic call is a crash the compiler could have caught
+    - cancel_subscriptions         # a stream left open outlives the widget that read it
+    - close_sinks
+    - collection_methods_unrelated_type  # list.remove("5") on a List<int> - silently no-ops
+    - no_self_assignments
+    - throw_in_finally             # swallows the exception that was already on its way
+    - unrelated_type_equality_checks     # the same mistake, in ==
+    - use_build_context_synchronously    # the commonest crash in a Flutter app
 
 # Additional information about this file can be found at
 # https://dart.dev/guides/language/analysis-options

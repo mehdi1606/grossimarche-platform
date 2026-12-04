@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import {
   Avatar,
   Badge,
+  Button,
   Table,
   TableBody,
   TableCell,
@@ -14,6 +15,7 @@ import {
   FiChevronRight,
   FiSearch,
   FiSlash,
+  FiTrash2,
   FiUsers,
   FiCheckCircle,
   FiX,
@@ -21,6 +23,7 @@ import {
 
 //internal import
 import PageTitle from "@/components/Typography/PageTitle";
+import Modal from "@/components/common/Modal";
 import CustomerServices from "@/services/CustomerServices";
 import EmptyState from "@/components/common/EmptyState";
 import TableSkeleton from "@/components/common/TableSkeleton";
@@ -38,6 +41,7 @@ import useAutoRefresh from "@/hooks/useAutoRefresh";
 const Customers = () => {
   const { currency } = useUtilsFunction();
   const [rows, setRows] = useState([]);
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
@@ -64,7 +68,23 @@ const Customers = () => {
   // fires it immediately).
   useEffect(() => {
     const id = setTimeout(() => setQuery(search.trim()), 350);
-    return () => clearTimeout(id);
+    // Nothing is destroyed. The account is marked DELETED on the server: it leaves this list
+  // and stops being able to sign in, while its orders and invoices stay exactly where they
+  // are. Erasing the person is a different thing - loi 09-08 - and the customer asks for it
+  // themselves from the app.
+  const confirmDelete = async () => {
+    const target = deleteTarget;
+    setDeleteTarget(null);
+    try {
+      await CustomerServices.deleteCustomer(target._id);
+      notifySuccess("Client retiré de la liste. Ses commandes sont conservées.");
+      await load();
+    } catch (err) {
+      notifyError(err?.response?.data?.message || err?.message);
+    }
+  };
+
+  return () => clearTimeout(id);
   }, [search]);
 
   // Same control styling as the products list - a plain input, because the Windmill Input
@@ -210,6 +230,13 @@ const Customers = () => {
                       >
                         {row.status === "Active" ? <FiSlash /> : <FiCheckCircle />}
                       </button>
+                      <button
+                        className="transition hover:text-red-500"
+                        onClick={() => setDeleteTarget(row)}
+                        title="Retirer de la liste"
+                      >
+                        <FiTrash2 />
+                      </button>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -218,6 +245,37 @@ const Customers = () => {
           </Table>
         </TableContainer>
       )}
+
+      <Modal
+        isOpen={!!deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        title="Retirer le client"
+        icon={FiTrash2}
+        footer={
+          <>
+            <Button layout="outline" onClick={() => setDeleteTarget(null)}>
+              Annuler
+            </Button>
+            <Button className="!bg-red-500 hover:!bg-red-600" onClick={confirmDelete}>
+              Retirer
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3 text-sm text-gray-600 dark:text-gray-300">
+          <p>
+            Retirer <span className="font-semibold">{deleteTarget?.name}</span> de la liste des
+            clients ?
+          </p>
+          <p>
+            Le compte ne pourra plus se connecter et disparaît de cette liste.{" "}
+            <span className="font-medium">
+              Ses commandes, ses factures et son chiffre d'affaires sont conservés
+            </span>{" "}
+            : rien n'est effacé de la base.
+          </p>
+        </div>
+      </Modal>
 
     </>
   );

@@ -19,7 +19,11 @@ const CustomerServices = {
   addAllCustomers: async () => ({}),
   createCustomer: async () => ({}),
   filterCustomer: async () => ({}),
-  deleteCustomer: async () => ({}),
+  /**
+   * Take a customer off the list. The server marks the account DELETED - the row, the orders
+   * and the invoices all stay, and the account simply stops being able to sign in.
+   */
+  deleteCustomer: async (id) => requests.delete(`/admin/customers/${id}`),
 };
 
 export default CustomerServices;

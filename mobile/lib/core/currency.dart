@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -35,7 +37,7 @@ class CurrencyStore {
       // Deliberately not awaited, and deliberately not applied to [Money] when it comes
       // back: swapping the symbol mid-session would leave one screen reading 20,00 DH and
       // the next 20,00 MAD. It is saved, and the next launch opens with it.
-      _fetch();
+      unawaited(_fetch());
       return remembered;
     }
     return await _fetch(timeout: _firstLaunchTimeout) ?? Money.fallbackSymbol;

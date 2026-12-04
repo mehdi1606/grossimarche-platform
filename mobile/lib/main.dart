@@ -102,7 +102,7 @@ class _MarketFoodAppState extends ConsumerState<MarketFoodApp> {
     }
   }
 
-  /// A tap on a notification: "order:<id>" or "offer:<slug>" - see Alert.payload.
+  /// A tap on a notification: `order:<id>` or `offer:<slug>` - see Alert.payload.
   void _openFromNotification(String payload) {
     switch (alertFromPayload(payload)) {
       case (kind: AlertKind.order, id: final id):
@@ -206,7 +206,7 @@ class _MarketFoodAppState extends ConsumerState<MarketFoodApp> {
     // it: the language is kept beside this device's token.
     ref.listen<Locale>(languageProvider, (previous, next) {
       if (previous?.languageCode != next.languageCode) {
-        ref.read(pushServiceProvider).languageChanged();
+        ref.read(pushServiceProvider).languageChanged(next.languageCode);
       }
     });
 
