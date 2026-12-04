@@ -7,6 +7,7 @@ import com.grossimarche.dto.mapper.OrderMapper;
 import com.grossimarche.entity.Order;
 import com.grossimarche.entity.OrderItem;
 import com.grossimarche.entity.OrderStatusHistory;
+import com.grossimarche.entity.enums.UserStatus;
 import com.grossimarche.entity.enums.OrderStatus;
 import com.grossimarche.entity.enums.PaymentMethod;
 import com.grossimarche.entity.enums.PaymentStatus;
@@ -155,7 +156,10 @@ public class OrderService {
     @PreAuthorize("hasAnyRole('ADMIN','STORE_MANAGER')")
     @Transactional(readOnly = true)
     public Page<OrderSummaryResponse> listAll(Pageable pageable) {
-        return orderRepository.findAll(pageable).map(orderMapper::toSummary);
+        // Orders of retired customers are left out - see OrderRepository. Nothing is deleted:
+        // reactivating the account brings its orders back to this list.
+        return orderRepository.findByUserStatusNot(UserStatus.DELETED, pageable)
+                .map(orderMapper::toSummary);
     }
 
     @PreAuthorize("hasAnyRole('ADMIN','STORE_MANAGER')")

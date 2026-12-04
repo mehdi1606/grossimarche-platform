@@ -1,6 +1,7 @@
 package com.grossimarche.repository;
 
 import com.grossimarche.entity.Order;
+import com.grossimarche.entity.enums.UserStatus;
 import com.grossimarche.entity.enums.OrderStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -16,6 +17,16 @@ import java.util.UUID;
 public interface OrderRepository extends JpaRepository<Order, UUID> {
 
     Page<Order> findByUserId(UUID userId, Pageable pageable);
+
+    /**
+     * The orders the back office lists: everyone's, except those of accounts that have been
+     * retired from the customer list.
+     *
+     * The rows are still there - the sale happened, the invoice exists, and the revenue
+     * figures still count it. This only keeps the list readable: a retired account is one the
+     * shop has finished with, and its orders are not work waiting to be done.
+     */
+    Page<Order> findByUserStatusNot(UserStatus status, Pageable pageable);
 
     Optional<Order> findByIdAndUserId(UUID id, UUID userId);
 
