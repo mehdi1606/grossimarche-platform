@@ -524,6 +524,12 @@ abstract class AppLocalizations {
   /// **'Code envoyé à {email}. Pensez à vérifier vos spams.'**
   String codeSentTo(Object email);
 
+  /// Shown on the reset-code step. It does not confirm that the address has an account: saying so would let anyone test e-mails against the shop's customer list.
+  ///
+  /// In fr, this message translates to:
+  /// **'Si un compte existe pour {email}, un code vient d\'être envoyé. Pensez à vérifier vos spams.'**
+  String codeSentIfAccount(Object email);
+
   /// No description provided for @codeLabel.
   ///
   /// In fr, this message translates to:

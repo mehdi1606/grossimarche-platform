@@ -146,7 +146,11 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           ],
           _Step.code => [
             Text(
-              l10n.codeSentTo(_email.text.trim()),
+              // Not codeSentTo: the server answers the same thing whether or not that
+              // address has an account, and this screen must say exactly that much. A
+              // definite "sent to you" is both a lie to someone who mistyped and a way
+              // for anyone to test e-mails against the shop's customer list.
+              l10n.codeSentIfAccount(_email.text.trim()),
               style: const TextStyle(color: AppTheme.muted, height: 1.4),
             ),
             const SizedBox(height: 16),

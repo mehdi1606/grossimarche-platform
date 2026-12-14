@@ -69,7 +69,7 @@
   "account_email": "Adresse e-mail du compte",
   "code_will_be_sent": "Nous vous enverrons un code à 6 chiffres, valable 15 minutes.",
   "get_code": "Recevoir le code",
-  "code_sent_to": "Code envoyé à <0>{{email}}</0>. Pensez à vérifier vos spams.",
+  "code_sent_to": "Si un compte existe pour <0>{{email}}</0>, un code vient d'être envoyé. Pensez à vérifier vos spams.",
   "code_label": "Code à 6 chiffres",
   "verify_code": "Vérifier le code",
   "verifying": "Vérification…",

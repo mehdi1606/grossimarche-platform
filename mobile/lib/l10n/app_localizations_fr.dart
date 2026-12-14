@@ -242,6 +242,11 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String codeSentIfAccount(Object email) {
+    return 'Si un compte existe pour $email, un code vient d\'être envoyé. Pensez à vérifier vos spams.';
+  }
+
+  @override
   String get codeLabel => 'Code à 6 chiffres';
 
   @override

@@ -240,6 +240,11 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String codeSentIfAccount(Object email) {
+    return 'إذا كان هناك حساب مرتبط بـ $email، فقد أُرسل رمز إليه. لا تنسَ التحقق من الرسائل غير المرغوب فيها.';
+  }
+
+  @override
   String get codeLabel => 'رمز من 6 أرقام';
 
   @override

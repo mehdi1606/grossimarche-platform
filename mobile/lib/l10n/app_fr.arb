@@ -71,6 +71,15 @@
   "forgotEmailHelp": "Nous vous enverrons un code à 6 chiffres, valable 15 minutes.",
   "receiveCode": "Recevoir le code",
   "codeSentTo": "Code envoyé à {email}. Pensez à vérifier vos spams.",
+  "codeSentIfAccount": "Si un compte existe pour {email}, un code vient d'être envoyé. Pensez à vérifier vos spams.",
+  "@codeSentIfAccount": {
+    "description": "Shown on the reset-code step. It does not confirm that the address has an account: saying so would let anyone test e-mails against the shop's customer list.",
+    "placeholders": {
+      "email": {
+        "type": "Object"
+      }
+    }
+  },
   "codeLabel": "Code à 6 chiffres",
   "verifyCode": "Vérifier le code",
   "changeEmail": "Changer d'adresse",

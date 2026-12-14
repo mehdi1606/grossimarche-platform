@@ -88,7 +88,9 @@ class _MarketFoodAppState extends ConsumerState<MarketFoodApp> {
     if (_notificationsSettled) return;
     _notificationsSettled = true;
 
-    final l10n = await AppLocalizations.delegate.load(ref.read(languageProvider));
+    final l10n = await AppLocalizations.delegate.load(
+      ref.read(languageProvider),
+    );
     await LocalNotifications.start(
       channelName: l10n.notificationChannel,
       channelDetail: l10n.notificationChannelDetail,
